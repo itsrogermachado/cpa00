@@ -79,9 +79,9 @@
     --dash-glow-destructive: 0 84% 60% / 0.08;
 
     /* Neon tokens */
-    --neon-green: 155 100% 50%;
-    --neon-red: 0 72% 58%;
-    --neon-blue: 210 100% 60%;
+    --neon-green: 152 76% 40%;
+    --neon-red: 0 80% 50%;
+    --neon-blue: 38 92% 55%;
   }
 
   /* ===== DARK MODE — COCKPIT OLED ===== */
