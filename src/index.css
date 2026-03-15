@@ -197,7 +197,7 @@
   }
 
   .dash-glass:hover {
-    border-color: hsl(var(--dash-glow-success));
+    border-color: hsl(var(--primary) / 0.3);
     box-shadow: 
       0 8px 32px hsl(var(--glass-shadow)),
       0 0 0 1px hsl(var(--dash-glass-border)),
