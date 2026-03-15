@@ -31,9 +31,9 @@ export function SplashIntro({ onFinish }: { onFinish: () => void }) {
       </div>
 
       {/* Welcome text */}
-      <div className="splash-logo-wrapper">
+      <div className="splash-logo-wrapper flex flex-col items-center">
         <div className="splash-logo-glow" />
-        <img src={logo} alt="CPA 00" className="h-20 sm:h-28 w-auto object-contain mb-4" />
+        <img src={logo} alt="CPA 00" className="h-28 sm:h-40 md:h-52 lg:h-64 w-auto object-contain mb-6" />
         <span className="splash-welcome-text">Bem-vindo à CPA 00</span>
       </div>
 
