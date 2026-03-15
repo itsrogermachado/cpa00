@@ -44,7 +44,7 @@ const SurebetCalculator = lazy(() => import('@/components/dashboard/SurebetCalcu
 const TeamTab = lazy(() => import('@/components/dashboard/TeamTab').then(m => ({ default: m.TeamTab })));
 const CooperationTab = lazy(() => import('@/components/dashboard/CooperationTab').then(m => ({ default: m.CooperationTab })));
 
-import { TrendingUp, TrendingDown, Wallet, Receipt, Users, Handshake, Briefcase } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Briefcase } from 'lucide-react';
 
 // Tab loading fallback
 const TabLoader = () => (
