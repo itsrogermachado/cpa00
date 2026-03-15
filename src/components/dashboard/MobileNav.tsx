@@ -74,10 +74,6 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
   ];
 
   const adminItems: NavItem[] = [
-    { id: 'store-categories', label: 'Categorias da Loja', icon: <Package className="h-5 w-5" />, adminOnly: true },
-    { id: 'store-products', label: 'Produtos da Loja', icon: <ShoppingBag className="h-5 w-5" />, adminOnly: true },
-    { id: 'store-coupons', label: 'Cupons de Desconto', icon: <Ticket className="h-5 w-5" />, adminOnly: true },
-    { id: 'store-sales', label: 'Histórico de Vendas', icon: <DollarSign className="h-5 w-5" />, adminOnly: true },
     { id: 'individual', label: 'Usuários Individuais', icon: <Users className="h-5 w-5" />, adminOnly: true },
     { id: 'global', label: 'Visão Global', icon: <Globe className="h-5 w-5" />, adminOnly: true },
   ];
