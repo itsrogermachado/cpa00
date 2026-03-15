@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, lazy, Suspense, useCallback, useRef } from 'react';
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { startOfMonth, endOfMonth, startOfWeek, format } from 'date-fns';
@@ -9,9 +9,8 @@ import { useOperations, Operation } from '@/hooks/useOperations';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useOperationalExpenses, OperationalExpense } from '@/hooks/useOperationalExpenses';
 import { useGoals } from '@/hooks/useGoals';
-import { useAllUsers } from '@/hooks/useAllUsers';
+
 import { useProfile } from '@/hooks/useProfile';
-import { useNewTutorialsNotification } from '@/hooks/useNewTutorialsNotification';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
@@ -26,13 +25,13 @@ import { OperationDialog } from '@/components/dashboard/OperationDialog';
 import { ExpenseDialog } from '@/components/dashboard/ExpenseDialog';
 import { OperationalExpensesTable } from '@/components/dashboard/OperationalExpensesTable';
 import { OperationalExpenseDialog } from '@/components/dashboard/OperationalExpenseDialog';
-import { ProfitEvolutionChart } from '@/components/dashboard/ProfitEvolutionChart';
+
 
 import { UpcomingExpensesCard } from '@/components/dashboard/UpcomingExpensesCard';
 import { GoalsCard } from '@/components/dashboard/GoalsCard';
 import { ComparisonTab } from '@/components/dashboard/ComparisonTab';
 import { AiAssistant } from '@/components/dashboard/AiAssistant';
-import { StorePromoBanner } from '@/components/dashboard/StorePromoBanner';
+
 import { ExpenseCategoryManager } from '@/components/dashboard/ExpenseCategoryManager';
 import { WelcomeCard } from '@/components/dashboard/WelcomeCard';
 import { ResultsHeatmap } from '@/components/dashboard/ResultsHeatmap';
@@ -41,20 +40,11 @@ import { OnboardingTutorial } from '@/components/dashboard/OnboardingTutorial';
 // Lazy load heavy/less-used tabs
 const AdminIndividualTab = lazy(() => import('@/components/dashboard/AdminIndividualTab').then(m => ({ default: m.AdminIndividualTab })));
 const AdminGlobalTab = lazy(() => import('@/components/dashboard/AdminGlobalTab').then(m => ({ default: m.AdminGlobalTab })));
-const TutorialsTab = lazy(() => import('@/components/dashboard/TutorialsTab').then(m => ({ default: m.TutorialsTab })));
 const SurebetCalculator = lazy(() => import('@/components/dashboard/SurebetCalculator').then(m => ({ default: m.SurebetCalculator })));
 const TeamTab = lazy(() => import('@/components/dashboard/TeamTab').then(m => ({ default: m.TeamTab })));
 const CooperationTab = lazy(() => import('@/components/dashboard/CooperationTab').then(m => ({ default: m.CooperationTab })));
-const StoreTab = lazy(() => import('@/components/dashboard/StoreTab').then(m => ({ default: m.StoreTab })));
-const StoreCategoriesTab = lazy(() => import('@/components/dashboard/StoreCategoriesTab').then(m => ({ default: m.StoreCategoriesTab })));
-const StoreProductsTab = lazy(() => import('@/components/dashboard/StoreProductsTab').then(m => ({ default: m.StoreProductsTab })));
-const StoreCouponsTab = lazy(() => import('@/components/dashboard/StoreCouponsTab').then(m => ({ default: m.StoreCouponsTab })));
-const StoreSalesTab = lazy(() => import('@/components/dashboard/StoreSalesTab').then(m => ({ default: m.StoreSalesTab })));
-const MyOrdersTab = lazy(() => import('@/components/dashboard/MyOrdersTab').then(m => ({ default: m.MyOrdersTab })));
-const SuggestionsTab = lazy(() => import('@/components/dashboard/SuggestionsTab').then(m => ({ default: m.SuggestionsTab })));
-const RankingTab = lazy(() => import('@/components/dashboard/RankingTab').then(m => ({ default: m.RankingTab })));
 
-import { TrendingUp, TrendingDown, Wallet, Receipt, Users, Handshake, Briefcase } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Briefcase } from 'lucide-react';
 
 // Tab loading fallback
 const TabLoader = () => (
@@ -89,7 +79,7 @@ export default function Dashboard() {
   const { profile } = useProfile();
   const { expenses, effectiveExpenses, upcomingExpenses, categories, isLoading: expLoading, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses(dateRange);
   const { goals, createGoal, updateGoal, deleteGoal } = useGoals();
-  const { expenses: opExpenses, effectiveExpenses: opEffective, total: opTotal, isLoading: opExpLoading, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(dateRange);
+  const { expenses: opExpenses, total: opTotal, isLoading: opExpLoading, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(dateRange);
 
   // Fetch cooperation changes with type info, filtered by date range
   const { data: coopChangesWithType = [] } = useQuery({
@@ -151,7 +141,7 @@ export default function Dashboard() {
     }, 0);
   }, [activeCoopRecords]);
 
-  const { newTutorialsCount, markAsViewed: markTutorialsAsViewed } = useNewTutorialsNotification();
+  
 
   // Fetch cooperation changes for goals calculation (always current month)
   const { data: goalsCoopChanges = [] } = useQuery({
@@ -214,11 +204,6 @@ export default function Dashboard() {
   }, [user, queryClient]);
 
 
-  useEffect(() => {
-    if (currentTab === 'tutorials') {
-      markTutorialsAsViewed();
-    }
-  }, [currentTab, markTutorialsAsViewed]);
 
   // Admin global data - only fetch when needed (tabs fetch internally)
 
@@ -360,12 +345,6 @@ export default function Dashboard() {
     topMethods,
   }), [profit, totalExpenses, netBalance, operations.length, todayStats.todayProfit, goalsProfit.weeklyProfit, topMethods]);
 
-  // Detect if viewing a single day (e.g., "Hoje")
-  const isSingleDayView = useMemo(() => {
-    const startDate = format(dateRange.start, 'yyyy-MM-dd');
-    const endDate = format(dateRange.end, 'yyyy-MM-dd');
-    return startDate === endDate;
-  }, [dateRange]);
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
@@ -424,7 +403,6 @@ export default function Dashboard() {
                 currentTab={currentTab}
                 onTabChange={setCurrentTab}
                 onSignOut={handleSignOut}
-                newTutorialsCount={newTutorialsCount}
               />
             }
           />
@@ -438,7 +416,7 @@ export default function Dashboard() {
               currentTab={currentTab}
               onTabChange={setCurrentTab}
               onSignOut={handleSignOut}
-              newTutorialsCount={newTutorialsCount}
+              newTutorialsCount={0}
             />
           </div>
           
@@ -465,18 +443,10 @@ export default function Dashboard() {
                 {currentTab === 'my-operations' && 'Minhas Operações'}
                 {currentTab === 'my-expenses' && 'Meus Gastos'}
                 {currentTab === 'comparison' && 'Comparativo'}
-                {currentTab === 'tutorials' && 'Tutoriais'}
                 {currentTab === 'surebet' && 'Calculadora Surebet'}
                 {currentTab === 'team' && 'Meu Time'}
-                {currentTab === 'store' && 'Loja'}
-                {currentTab === 'store-categories' && 'Categorias da Loja'}
-                {currentTab === 'store-products' && 'Produtos da Loja'}
-                {currentTab === 'store-coupons' && 'Cupons de Desconto'}
-                {currentTab === 'store-coupons' && 'Cupons de Desconto'}
                 {currentTab === 'individual' && 'Usuários Individuais'}
                 {currentTab === 'global' && 'Visão Global'}
-                {currentTab === 'suggestions' && 'Sugestões'}
-                {currentTab === 'ranking' && 'Ranking Top 10'}
               </span>
             </div>
 
@@ -497,12 +467,6 @@ export default function Dashboard() {
                     })()}
                     allOperations={allTimeOperations}
                   />
-                  <div className="hidden xl:block">
-                    <StorePromoBanner onNavigateToStore={() => setCurrentTab('store')} />
-                  </div>
-                </div>
-                <div className="xl:hidden">
-                  <StorePromoBanner onNavigateToStore={() => setCurrentTab('store')} />
                 </div>
                 
                 {/* Stats row */}
@@ -653,10 +617,11 @@ export default function Dashboard() {
               </div>
             )}
 
-            {currentTab === 'tutorials' && (
+
+            {isAdmin && currentTab === 'individual' && (
               <Suspense fallback={<TabLoader />}>
                 <div className="animate-fade-in">
-                  <TutorialsTab />
+                  <AdminIndividualTab dateRange={dateRange} />
                 </div>
               </Suspense>
             )}
@@ -673,78 +638,6 @@ export default function Dashboard() {
               <Suspense fallback={<TabLoader />}>
                 <div className="animate-fade-in">
                   <TeamTab />
-                </div>
-              </Suspense>
-            )}
-
-            {currentTab === 'store' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <StoreTab />
-                </div>
-              </Suspense>
-            )}
-
-            {isAdmin && currentTab === 'store-categories' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <StoreCategoriesTab />
-                </div>
-              </Suspense>
-            )}
-
-            {isAdmin && currentTab === 'store-products' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <StoreProductsTab />
-                </div>
-              </Suspense>
-            )}
-
-            {isAdmin && currentTab === 'store-coupons' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <StoreCouponsTab />
-                </div>
-              </Suspense>
-            )}
-
-            {isAdmin && currentTab === 'store-sales' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <StoreSalesTab />
-                </div>
-              </Suspense>
-            )}
-
-            {currentTab === 'my-orders' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <MyOrdersTab />
-                </div>
-              </Suspense>
-            )}
-
-            {currentTab === 'suggestions' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <SuggestionsTab />
-                </div>
-              </Suspense>
-            )}
-
-            {currentTab === 'ranking' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <RankingTab dateRange={dateRange} />
-                </div>
-              </Suspense>
-            )}
-
-            {isAdmin && currentTab === 'individual' && (
-              <Suspense fallback={<TabLoader />}>
-                <div className="animate-fade-in">
-                  <AdminIndividualTab dateRange={dateRange} />
                 </div>
               </Suspense>
             )}

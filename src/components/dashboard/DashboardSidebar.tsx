@@ -2,12 +2,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { NotificationBadge } from './NotificationBadge';
 import { 
   Receipt, 
   Wallet, 
   BarChart3, 
-  Video, 
   Calculator, 
   Users, 
   Package, 
@@ -20,8 +18,6 @@ import {
   ChevronRight,
   DollarSign,
   LayoutDashboard,
-  Lightbulb,
-  Trophy,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -59,11 +55,9 @@ export function DashboardSidebar({
   const { isAdmin } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const NavItem = ({ item }: { item: { id: string; label: string; icon: any; hasBadge?: boolean; hasPromo?: boolean } }) => {
+  const NavItem = ({ item }: { item: { id: string; label: string; icon: any } }) => {
     const isActive = currentTab === item.id;
     const Icon = item.icon;
-    const showBadge = item.hasBadge && newTutorialsCount > 0;
-    const showPromo = item.hasPromo && !isActive;
 
     return (
       <div className="relative group/tooltip">
@@ -88,18 +82,9 @@ export function DashboardSidebar({
               "h-[18px] w-[18px] transition-all duration-200",
               isActive ? "text-success" : "text-muted-foreground group-hover/item:text-foreground"
             )} strokeWidth={1.5} />
-            {showPromo && (
-              <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-success" />
-              </span>
-            )}
           </div>
           {!isCollapsed && (
             <span className="flex-1 text-left text-sm tracking-wide">{item.label}</span>
-          )}
-          {!isCollapsed && showBadge && (
-            <NotificationBadge count={newTutorialsCount} />
           )}
         </button>
         {/* Glassmorphism tooltip when collapsed */}

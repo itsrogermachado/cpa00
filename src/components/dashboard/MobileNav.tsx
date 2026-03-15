@@ -7,13 +7,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from './ThemeToggle';
-import { NotificationBadge } from './NotificationBadge';
+
 import {
   Menu,
   TrendingUp,
   Receipt,
   Scale,
-  Video,
   Calculator,
   Users,
   Globe,
@@ -26,8 +25,6 @@ import {
   ShoppingBag,
   Ticket,
   DollarSign,
-  Lightbulb,
-  Trophy,
 } from 'lucide-react';
 import logo from '@/assets/logo-nova-era-elegant.jpg';
 import { cn } from '@/lib/utils';
@@ -139,7 +136,7 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                     currentTab === item.id ? "text-success" : "text-muted-foreground"
                   )}>
                     {item.icon}
-                    {item.id === 'tutorials' && <NotificationBadge count={newTutorialsCount} />}
+                    
                   </span>
                   <span className="flex-1 font-medium">{item.label}</span>
                   <ChevronRight className={cn(
