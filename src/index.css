@@ -802,13 +802,13 @@
 
 /* Toggle */
 .auth-toggle-minimal {
-  color: hsl(240 5% 40%);
+  color: hsl(0 3% 40%);
   transition: all 0.2s ease;
 }
 
 .auth-toggle-minimal:hover {
   color: hsl(0 0% 90%);
-  background: hsl(240 5% 14%);
+  background: hsl(0 3% 14%);
 }
 
 /* ============================================ */
