@@ -474,12 +474,6 @@ export default function Dashboard() {
                     })()}
                     allOperations={allTimeOperations}
                   />
-                  <div className="hidden xl:block">
-                    <StorePromoBanner onNavigateToStore={() => setCurrentTab('store')} />
-                  </div>
-                </div>
-                <div className="xl:hidden">
-                  <StorePromoBanner onNavigateToStore={() => setCurrentTab('store')} />
                 </div>
                 
                 {/* Stats row */}
