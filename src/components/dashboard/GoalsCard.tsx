@@ -217,8 +217,8 @@ export function GoalsCard({
             placeholder="Valor alvo (R$)"
             className="h-8 text-sm"
           />
-          <Button size="sm" variant="ghost" onClick={handleCreate} disabled={isLoading} className="hover:bg-success/10">
-            <Check className="h-4 w-4 text-success" />
+          <Button size="sm" variant="ghost" onClick={handleCreate} disabled={isLoading} className="hover:bg-primary/10">
+            <Check className="h-4 w-4 text-primary" />
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setNewGoal(null)} className="hover:bg-muted">
             <X className="h-4 w-4" />
