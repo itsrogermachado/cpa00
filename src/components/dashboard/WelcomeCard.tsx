@@ -53,7 +53,7 @@ export function WelcomeCard({
 
   return (
     <div className="relative overflow-hidden dash-glass p-4 sm:p-5 animate-slide-up-fade">
-      <div className="absolute inset-0 bg-gradient-to-br from-success/3 via-transparent to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/3 via-transparent to-transparent pointer-events-none" />
       
       <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {/* Left: Greeting */}
