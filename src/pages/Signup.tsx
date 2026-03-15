@@ -109,7 +109,7 @@ export default function Signup() {
         {/* Logo */}
         <div className="ne-logo-wrap animate-auth-logo">
           <div className="ne-logo-glow" />
-          <img src={logo} alt="Nova Era" className="ne-logo" />
+          <img src={logo} alt="00CPA" className="ne-logo" />
         </div>
 
         {/* Card */}

@@ -3,8 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import {
   BarChart3, PlusCircle, Wallet, BookOpen, Lightbulb, ArrowRight, Check,
-  LayoutDashboard, Receipt, Users, Calculator, ShoppingBag, Package,
-  Calendar, TrendingUp, Flame, Target, MessageCircle, Filter,
+  LayoutDashboard, Receipt, Users, Calculator,
+  TrendingUp, Flame, Target, MessageCircle, Filter,
 } from 'lucide-react';
 
 interface OnboardingTutorialProps {
