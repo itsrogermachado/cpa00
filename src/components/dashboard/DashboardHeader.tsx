@@ -154,7 +154,7 @@ export function DashboardHeader({
           {/* Profile Avatar */}
           <button
             onClick={() => navigate('/profile')}
-            className="hidden md:block focus:outline-none focus:ring-2 focus:ring-success/50 focus:ring-offset-2 focus:ring-offset-background rounded-full transition-all duration-300 hover:scale-110"
+            className="hidden md:block focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background rounded-full transition-all duration-300 hover:scale-110"
             title="Meu Perfil"
           >
             <Avatar className="h-8 w-8 border-2 border-border/30 hover:border-success/40 transition-all duration-300 hover:shadow-neon-green">
