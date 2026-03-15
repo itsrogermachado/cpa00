@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const SYSTEM_PROMPT = `Você é o "Assistente 00CPA", um especialista em trading esportivo, apostas e gestão financeira.
+const SYSTEM_PROMPT = `Você é o "Assistente CPA 00", um especialista em trading esportivo, apostas e gestão financeira.
 
 ## REGRA CRÍTICA DE FORMATO:
 - Suas respostas devem ter NO MÁXIMO 3-4 frases curtas
