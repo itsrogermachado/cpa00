@@ -104,8 +104,8 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
           {/* Header */}
           <SheetHeader className="p-4 pb-2 border-b border-border">
             <div className="flex items-center gap-3">
-              <img src={logo} alt="Nova Era" className="h-10 w-auto rounded-lg" />
-              <SheetTitle className="text-left text-lg">Nova Era</SheetTitle>
+              <img src={logo} alt="00CPA" className="h-10 w-auto rounded-lg" />
+              <SheetTitle className="text-left text-lg">00CPA</SheetTitle>
             </div>
           </SheetHeader>
 

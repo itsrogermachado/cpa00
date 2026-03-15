@@ -79,7 +79,7 @@ export default function ResetPassword() {
         <div className="w-full max-w-[380px] relative z-10">
           <div className="ne-logo-wrap animate-auth-logo">
             <div className="ne-logo-glow" />
-            <img src={logo} alt="Nova Era" className="ne-logo" />
+            <img src={logo} alt="00CPA" className="ne-logo" />
           </div>
           <div className="auth-card-minimal rounded-2xl p-7 sm:p-9 animate-auth-card text-center">
             <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -99,7 +99,7 @@ export default function ResetPassword() {
       <div className="w-full max-w-[380px] relative z-10">
         <div className="ne-logo-wrap animate-auth-logo">
           <div className="ne-logo-glow" />
-          <img src={logo} alt="Nova Era" className="ne-logo" />
+          <img src={logo} alt="00CPA" className="ne-logo" />
         </div>
 
         <div className="auth-card-minimal rounded-2xl p-7 sm:p-9 animate-auth-card">

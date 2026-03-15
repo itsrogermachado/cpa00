@@ -3,8 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Button } from '@/components/ui/button';
 import {
   BarChart3, PlusCircle, Wallet, BookOpen, Lightbulb, ArrowRight, Check,
-  LayoutDashboard, Receipt, Users, Calculator, ShoppingBag, Package,
-  Calendar, TrendingUp, Flame, Target, MessageCircle, Filter,
+  LayoutDashboard, Receipt, Users, Calculator,
+  TrendingUp, Flame, Target, MessageCircle, Filter,
 } from 'lucide-react';
 
 interface OnboardingTutorialProps {
@@ -92,10 +92,10 @@ const steps = [
     tip: '📌 Menu lateral → "Meu Time"',
   },
   {
-    icon: ShoppingBag,
-    title: 'Aba: Loja',
-    description: 'Explore produtos e serviços digitais da Nova Era. Encontre ferramentas, sinais e muito mais para potencializar suas operações.',
-    tip: '📌 Menu lateral → "Loja" (promoções destacadas!)',
+    icon: Lightbulb,
+    title: 'Assistente IA',
+    description: 'No canto superior, clique no ícone de IA para conversar com o assistente inteligente. Ele analisa seus dados reais e oferece insights, dicas e estratégias personalizadas.',
+    tip: '📌 Localização: ícone de IA na barra de filtros.',
   },
   {
     icon: Lightbulb,
@@ -119,7 +119,7 @@ export function OnboardingTutorial({ open, onClose }: OnboardingTutorialProps) {
 
   const handleNext = () => {
     if (isLast) {
-      localStorage.setItem('nova-era-onboarding-done', '1');
+      localStorage.setItem('00cpa-onboarding-done', '1');
       onClose();
     } else {
       setCurrentStep(currentStep + 1);
@@ -131,7 +131,7 @@ export function OnboardingTutorial({ open, onClose }: OnboardingTutorialProps) {
   };
 
   const handleSkip = () => {
-    localStorage.setItem('nova-era-onboarding-done', '1');
+    localStorage.setItem('00cpa-onboarding-done', '1');
     onClose();
   };
 

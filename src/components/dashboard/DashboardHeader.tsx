@@ -7,7 +7,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LogOut, Plus, Sparkles, Shield, Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import logo from '@/assets/logo-nova-era-elegant.jpg';
+import logo from '@/assets/logo-nova-era-elegant.jpg'; // TODO: replace with 00CPA logo
 
 interface DashboardHeaderProps {
   onOpenNewOperation: () => void;
@@ -67,7 +67,7 @@ export function DashboardHeader({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `backup-novaera-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `backup-00cpa-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -102,12 +102,12 @@ export function DashboardHeader({
           {/* Logo with glow */}
           <div className="relative group">
             <div className="absolute -inset-2 bg-gradient-to-r from-success/10 via-transparent to-transparent rounded-xl blur-md opacity-0 group-hover:opacity-100 transition-all duration-700" />
-            <img src={logo} alt="Nova Era" className="relative h-8 sm:h-9 md:h-10 w-auto object-contain rounded-lg ring-1 ring-border/20" />
+            <img src={logo} alt="00CPA" className="relative h-8 sm:h-9 md:h-10 w-auto object-contain rounded-lg ring-1 ring-border/20" />
           </div>
           <div className="hidden sm:block">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <h1 className="text-base sm:text-lg md:text-xl font-display font-bold text-foreground">
-                Nova Era
+                00CPA
               </h1>
               <Sparkles className="h-3 sm:h-3.5 w-3 sm:w-3.5 text-success animate-pulse-glow" />
             </div>
