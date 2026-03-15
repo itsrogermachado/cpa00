@@ -79,9 +79,9 @@
     --dash-glow-destructive: 0 84% 60% / 0.08;
 
     /* Neon tokens */
-    --neon-green: 155 100% 50%;
-    --neon-red: 0 72% 58%;
-    --neon-blue: 210 100% 60%;
+    --neon-green: 152 76% 40%;
+    --neon-red: 0 80% 50%;
+    --neon-blue: 38 92% 55%;
   }
 
   /* ===== DARK MODE — COCKPIT OLED ===== */
@@ -646,8 +646,8 @@
       -35deg,
       transparent 0%,
       transparent 40%,
-      hsl(155 100% 50% / 0.04) 42%,
-      hsl(155 100% 50% / 0.02) 44%,
+      hsl(0 80% 50% / 0.04) 42%,
+      hsl(0 80% 50% / 0.02) 44%,
       transparent 46%,
       transparent 100%
     ),
@@ -655,8 +655,8 @@
       -35deg,
       transparent 0%,
       transparent 55%,
-      hsl(155 100% 50% / 0.03) 57%,
-      hsl(155 100% 50% / 0.015) 59%,
+      hsl(38 92% 55% / 0.03) 57%,
+      hsl(38 92% 55% / 0.015) 59%,
       transparent 61%,
       transparent 100%
     ),
@@ -664,8 +664,8 @@
       -35deg,
       transparent 0%,
       transparent 70%,
-      hsl(210 100% 60% / 0.03) 72%,
-      hsl(210 100% 60% / 0.015) 74%,
+      hsl(0 80% 50% / 0.03) 72%,
+      hsl(0 80% 50% / 0.015) 74%,
       transparent 76%,
       transparent 100%
     );
@@ -673,7 +673,7 @@
   z-index: 0;
 }
 
-/* Secondary ambient glow — green mesh */
+/* Secondary ambient glow — red/gold mesh */
 .auth-ambient {
   position: absolute;
   top: 10%;
@@ -682,8 +682,8 @@
   width: 900px;
   height: 700px;
   background: 
-    radial-gradient(ellipse at 30% 30%, hsl(155 100% 50% / 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 70%, hsl(210 100% 60% / 0.04) 0%, transparent 50%);
+    radial-gradient(ellipse at 30% 30%, hsl(0 80% 50% / 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 70%, hsl(38 92% 55% / 0.04) 0%, transparent 50%);
   pointer-events: none;
   z-index: 0;
 }
@@ -719,7 +719,7 @@
   width: clamp(220px, 28vw, 320px);
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 15px 40px hsl(155 100% 50% / 0.1));
+  filter: drop-shadow(0 15px 40px hsl(0 80% 50% / 0.1));
   position: relative;
   z-index: 2;
 }
@@ -733,7 +733,7 @@
   transform: translate(-50%, -50%);
   background: radial-gradient(
     ellipse at center,
-    hsl(155 100% 50% / 0.08) 0%,
+    hsl(0 80% 50% / 0.08) 0%,
     transparent 70%
   );
   filter: blur(40px);
@@ -746,14 +746,14 @@
 /* ============================================ */
 
 .auth-card-minimal {
-  background: hsl(240 8% 8% / 0.7);
+  background: hsl(0 3% 8% / 0.7);
   backdrop-filter: blur(40px) saturate(1.4);
   -webkit-backdrop-filter: blur(40px) saturate(1.4);
-  border: 1px solid hsl(240 5% 18% / 0.5);
+  border: 1px solid hsl(0 3% 18% / 0.5);
   box-shadow: 
     0 1px 0 hsl(0 0% 100% / 0.02),
     0 25px 60px -15px hsl(0 0% 0% / 0.5),
-    0 0 40px hsl(155 100% 50% / 0.03);
+    0 0 40px hsl(0 80% 50% / 0.03);
 }
 
 /* ============================================ */
@@ -765,8 +765,8 @@
   padding-left: 42px;
   padding-right: 16px;
   border-radius: 12px;
-  background: hsl(240 6% 10%);
-  border: 1px solid hsl(240 5% 20%);
+  background: hsl(0 3% 10%);
+  border: 1px solid hsl(0 3% 20%);
   color: hsl(0 0% 93%);
   font-size: 14px;
   font-weight: 500;
@@ -774,41 +774,41 @@
 }
 
 .auth-input-minimal::placeholder {
-  color: hsl(240 5% 40%);
+  color: hsl(0 3% 40%);
   font-weight: 400;
 }
 
 .auth-input-minimal:hover {
-  border-color: hsl(240 5% 28%);
-  background: hsl(240 6% 12%);
+  border-color: hsl(0 3% 28%);
+  background: hsl(0 3% 12%);
 }
 
 .auth-input-minimal:focus {
   outline: none;
-  border-color: hsl(155 100% 50%);
-  box-shadow: 0 0 0 3px hsl(155 100% 50% / 0.15);
-  background: hsl(240 6% 12%);
+  border-color: hsl(0 80% 50%);
+  box-shadow: 0 0 0 3px hsl(0 80% 50% / 0.15);
+  background: hsl(0 3% 12%);
 }
 
 /* Icon */
 .auth-icon-minimal {
-  color: hsl(240 5% 40%);
+  color: hsl(0 3% 40%);
   transition: color 0.2s ease;
 }
 
 .auth-icon-minimal.auth-icon-active {
-  color: hsl(155 100% 50%);
+  color: hsl(0 80% 50%);
 }
 
 /* Toggle */
 .auth-toggle-minimal {
-  color: hsl(240 5% 40%);
+  color: hsl(0 3% 40%);
   transition: all 0.2s ease;
 }
 
 .auth-toggle-minimal:hover {
   color: hsl(0 0% 90%);
-  background: hsl(240 5% 14%);
+  background: hsl(0 3% 14%);
 }
 
 /* ============================================ */
@@ -820,10 +820,10 @@
   border-radius: 12px;
   background: linear-gradient(
     135deg,
-    hsl(155 90% 42%) 0%,
-    hsl(155 100% 35%) 100%
+    hsl(0 80% 48%) 0%,
+    hsl(0 70% 40%) 100%
   );
-  color: hsl(240 10% 3.5%);
+  color: hsl(0 0% 98%);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -833,7 +833,7 @@
   overflow: hidden;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: 
-    0 0 20px hsl(155 100% 50% / 0.2),
+    0 0 20px hsl(0 80% 50% / 0.2),
     0 4px 15px hsl(0 0% 0% / 0.3);
 }
 
@@ -843,8 +843,8 @@
   inset: 0;
   background: linear-gradient(
     135deg,
-    hsl(155 90% 48%) 0%,
-    hsl(155 100% 40%) 100%
+    hsl(0 80% 55%) 0%,
+    hsl(0 70% 45%) 100%
   );
   opacity: 0;
   transition: opacity 0.25s ease;
@@ -857,7 +857,7 @@
 .auth-btn-minimal:hover {
   transform: translateY(-2px);
   box-shadow: 
-    0 0 30px hsl(155 100% 50% / 0.3),
+    0 0 30px hsl(0 80% 50% / 0.3),
     0 10px 30px hsl(0 0% 0% / 0.4);
 }
 
@@ -915,7 +915,7 @@
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: hsl(var(--neon-green));
+  background: hsl(var(--primary));
   opacity: 0;
   animation: splash-particle-float ease-in-out infinite;
 }
@@ -933,13 +933,13 @@
   font-size: 2.5rem;
   font-weight: 700;
   color: transparent;
-  background: linear-gradient(135deg, hsl(var(--foreground)), hsl(var(--neon-green)));
+  background: linear-gradient(135deg, hsl(var(--foreground)), hsl(var(--gold)));
   -webkit-background-clip: text;
   background-clip: text;
   opacity: 0;
   transform: scale(0.8) translateY(10px);
   transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
-  filter: drop-shadow(0 0 20px hsl(var(--neon-green) / 0.3));
+  filter: drop-shadow(0 0 20px hsl(var(--gold) / 0.3));
 }
 
 .splash-overlay.reveal .splash-welcome-text,
@@ -964,7 +964,7 @@
   position: absolute;
   inset: -30px;
   border-radius: 50%;
-  background: radial-gradient(circle, hsl(var(--neon-green) / 0.2) 0%, transparent 70%);
+  background: radial-gradient(circle, hsl(var(--primary) / 0.2) 0%, transparent 70%);
   opacity: 0;
   transition: opacity 1s ease;
   filter: blur(20px);
@@ -1048,8 +1048,8 @@
   height: 100%;
   width: 0%;
   border-radius: 2px;
-  background: linear-gradient(90deg, hsl(var(--neon-green)), hsl(var(--primary)));
-  box-shadow: 0 0 10px hsl(var(--neon-green) / 0.5);
+  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--gold)));
+  box-shadow: 0 0 10px hsl(var(--primary) / 0.5);
   animation: splash-loader-fill 3.5s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
 }
 
