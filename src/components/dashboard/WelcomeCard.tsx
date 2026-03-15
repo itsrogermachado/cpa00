@@ -58,8 +58,8 @@ export function WelcomeCard({
       <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {/* Left: Greeting */}
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-success/10 shrink-0">
-            <GreetingIcon className="h-5 w-5 text-success" />
+          <div className="p-2 rounded-xl bg-gold/10 shrink-0">
+            <GreetingIcon className="h-5 w-5 text-gold" />
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-display font-bold text-foreground">
