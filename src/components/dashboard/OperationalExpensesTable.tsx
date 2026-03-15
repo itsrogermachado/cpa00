@@ -217,19 +217,19 @@ function OpCategoryGroupRows({
             </span>
           </TableCell>
           <TableCell />
-          <TableCell className="text-xs md:text-sm hidden md:table-cell text-muted-foreground">
+          <TableCell className="text-xs md:text-sm hidden lg:table-cell text-muted-foreground">
             {expense.description}
           </TableCell>
-          <TableCell className="py-2 md:py-3">
+          <TableCell className="py-2 md:py-3 hidden sm:table-cell">
             {isOpExpenseEffective(expense) ? (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-success/20 text-success">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-success/20 text-success">
                 <CheckCircle className="h-3 w-3" />
-                <span className="hidden sm:inline">Efetivado</span>
+                <span className="hidden md:inline">Efetivado</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-warning/20 text-warning">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-warning/20 text-warning">
                 <Clock className="h-3 w-3" />
-                <span className="hidden sm:inline">Agendado</span>
+                <span className="hidden md:inline">Agendado</span>
               </span>
             )}
           </TableCell>
