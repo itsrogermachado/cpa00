@@ -141,7 +141,7 @@ export default function Dashboard() {
     }, 0);
   }, [activeCoopRecords]);
 
-  const { newTutorialsCount, markAsViewed: markTutorialsAsViewed } = useNewTutorialsNotification();
+  
 
   // Fetch cooperation changes for goals calculation (always current month)
   const { data: goalsCoopChanges = [] } = useQuery({
