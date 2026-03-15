@@ -72,7 +72,7 @@ export function DashboardSidebar({
           <div className="relative shrink-0">
             <Icon className={cn(
               "h-[18px] w-[18px] transition-all duration-200",
-              isActive ? "text-success" : "text-muted-foreground group-hover/item:text-foreground"
+              isActive ? "text-primary" : "text-muted-foreground group-hover/item:text-foreground"
             )} strokeWidth={1.5} />
           </div>
           {!isCollapsed && (
