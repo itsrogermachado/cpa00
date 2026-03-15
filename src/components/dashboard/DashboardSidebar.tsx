@@ -82,18 +82,9 @@ export function DashboardSidebar({
               "h-[18px] w-[18px] transition-all duration-200",
               isActive ? "text-success" : "text-muted-foreground group-hover/item:text-foreground"
             )} strokeWidth={1.5} />
-            {showPromo && (
-              <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-success" />
-              </span>
-            )}
           </div>
           {!isCollapsed && (
             <span className="flex-1 text-left text-sm tracking-wide">{item.label}</span>
-          )}
-          {!isCollapsed && showBadge && (
-            <NotificationBadge count={newTutorialsCount} />
           )}
         </button>
         {/* Glassmorphism tooltip when collapsed */}
