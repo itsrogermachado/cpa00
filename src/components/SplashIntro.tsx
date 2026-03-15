@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import logo from '@/assets/logo-00cpa.png';
 
 export function SplashIntro({ onFinish }: { onFinish: () => void }) {
   const [phase, setPhase] = useState<'black' | 'reveal' | 'expand' | 'exit'>('black');
