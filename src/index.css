@@ -206,10 +206,10 @@
 
   /* Stats card with colored glow — neon auras */
   .dash-stat-success {
-    box-shadow: 0 0 30px hsl(155 100% 50% / 0.12);
+    box-shadow: 0 0 30px hsl(152 76% 40% / 0.12);
   }
   .dash-stat-success:hover {
-    box-shadow: 0 0 40px hsl(155 100% 50% / 0.18), 0 0 80px hsl(155 100% 50% / 0.08);
+    box-shadow: 0 0 40px hsl(152 76% 40% / 0.18), 0 0 80px hsl(152 76% 40% / 0.08);
   }
 
   .dash-stat-destructive {
