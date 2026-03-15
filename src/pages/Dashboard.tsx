@@ -409,7 +409,7 @@ export default function Dashboard() {
                 currentTab={currentTab}
                 onTabChange={setCurrentTab}
                 onSignOut={handleSignOut}
-                newTutorialsCount={newTutorialsCount}
+              />
               />
             }
           />
