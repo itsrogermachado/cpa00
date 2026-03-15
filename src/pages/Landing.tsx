@@ -14,7 +14,7 @@ export default function Landing() {
   const [showSplash, setShowSplash] = useState(true);
   const handleSplashFinish = useCallback(() => {
     setShowSplash(false);
-    sessionStorage.setItem('nova-era-splash-seen', '1');
+    sessionStorage.setItem('00cpa-splash-seen', '1');
   }, []);
 
   useEffect(() => {
