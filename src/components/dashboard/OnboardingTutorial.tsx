@@ -119,7 +119,7 @@ export function OnboardingTutorial({ open, onClose }: OnboardingTutorialProps) {
 
   const handleNext = () => {
     if (isLast) {
-      localStorage.setItem('nova-era-onboarding-done', '1');
+      localStorage.setItem('00cpa-onboarding-done', '1');
       onClose();
     } else {
       setCurrentStep(currentStep + 1);
