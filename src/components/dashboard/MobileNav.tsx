@@ -18,13 +18,8 @@ import {
   Globe,
   ChevronRight,
   LayoutDashboard,
-  Shield,
   LogOut,
   UserCircle,
-  Package,
-  ShoppingBag,
-  Ticket,
-  DollarSign,
 } from 'lucide-react';
 import logo from '@/assets/logo-00cpa.png';
 import { cn } from '@/lib/utils';
