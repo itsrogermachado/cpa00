@@ -92,10 +92,10 @@ const steps = [
     tip: '📌 Menu lateral → "Meu Time"',
   },
   {
-    icon: ShoppingBag,
-    title: 'Aba: Loja',
-    description: 'Explore produtos e serviços digitais da Nova Era. Encontre ferramentas, sinais e muito mais para potencializar suas operações.',
-    tip: '📌 Menu lateral → "Loja" (promoções destacadas!)',
+    icon: Lightbulb,
+    title: 'Assistente IA',
+    description: 'No canto superior, clique no ícone de IA para conversar com o assistente inteligente. Ele analisa seus dados reais e oferece insights, dicas e estratégias personalizadas.',
+    tip: '📌 Localização: ícone de IA na barra de filtros.',
   },
   {
     icon: Lightbulb,
