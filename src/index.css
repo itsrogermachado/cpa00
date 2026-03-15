@@ -765,8 +765,8 @@
   padding-left: 42px;
   padding-right: 16px;
   border-radius: 12px;
-  background: hsl(240 6% 10%);
-  border: 1px solid hsl(240 5% 20%);
+  background: hsl(0 3% 10%);
+  border: 1px solid hsl(0 3% 20%);
   color: hsl(0 0% 93%);
   font-size: 14px;
   font-weight: 500;
@@ -774,20 +774,20 @@
 }
 
 .auth-input-minimal::placeholder {
-  color: hsl(240 5% 40%);
+  color: hsl(0 3% 40%);
   font-weight: 400;
 }
 
 .auth-input-minimal:hover {
-  border-color: hsl(240 5% 28%);
-  background: hsl(240 6% 12%);
+  border-color: hsl(0 3% 28%);
+  background: hsl(0 3% 12%);
 }
 
 .auth-input-minimal:focus {
   outline: none;
-  border-color: hsl(155 100% 50%);
-  box-shadow: 0 0 0 3px hsl(155 100% 50% / 0.15);
-  background: hsl(240 6% 12%);
+  border-color: hsl(0 80% 50%);
+  box-shadow: 0 0 0 3px hsl(0 80% 50% / 0.15);
+  background: hsl(0 3% 12%);
 }
 
 /* Icon */
