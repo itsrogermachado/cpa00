@@ -96,13 +96,13 @@ function OperationalExpensesTableComponent({ expenses, isLoading, onAdd, onEdit,
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/50 bg-muted/30">
-                <TableHead className="text-xs md:text-sm font-semibold w-6 px-1"></TableHead>
-                <TableHead className="text-xs md:text-sm font-semibold">Categoria</TableHead>
-                <TableHead className="text-xs md:text-sm font-semibold w-10">Qtd</TableHead>
-                <TableHead className="text-xs md:text-sm hidden lg:table-cell font-semibold">Descrição</TableHead>
-                <TableHead className="text-xs md:text-sm hidden sm:table-cell font-semibold">Status</TableHead>
-                <TableHead className="text-xs md:text-sm text-right font-semibold">Valor</TableHead>
-                <TableHead className="text-xs md:text-sm text-right font-semibold w-20">Ações</TableHead>
+                <TableHead className="text-xs font-semibold w-6 px-1"></TableHead>
+                <TableHead className="text-xs font-semibold">Categoria</TableHead>
+                <TableHead className="text-xs font-semibold w-8 hidden xl:table-cell">Qtd</TableHead>
+                <TableHead className="text-xs hidden xl:table-cell font-semibold">Descrição</TableHead>
+                <TableHead className="text-xs hidden xl:table-cell font-semibold">Status</TableHead>
+                <TableHead className="text-xs text-right font-semibold">Valor</TableHead>
+                <TableHead className="text-xs text-right font-semibold w-16">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -185,15 +185,15 @@ function OpCategoryGroupRows({
             <span className="font-semibold truncate">{group.categoryName}</span>
           </div>
         </TableCell>
-        <TableCell className="text-xs md:text-sm py-2 md:py-3">
-          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+        <TableCell className="text-xs py-2">
+          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground hidden xl:inline-flex">
             {group.count}
           </span>
         </TableCell>
-        <TableCell className="hidden lg:table-cell" />
-        <TableCell className="hidden sm:table-cell" />
-        <TableCell className="text-right py-2 md:py-3">
-          <span className="text-destructive font-bold text-xs md:text-sm px-1.5 py-0.5 rounded-md bg-destructive/10 whitespace-nowrap">
+        <TableCell className="hidden xl:table-cell" />
+        <TableCell className="hidden xl:table-cell" />
+        <TableCell className="text-right py-2">
+          <span className="text-destructive font-bold text-xs px-1.5 py-0.5 rounded-md bg-destructive/10 whitespace-nowrap">
             -{formatCurrency(group.total)}
           </span>
         </TableCell>
@@ -211,40 +211,40 @@ function OpCategoryGroupRows({
           )}
         >
           <TableCell />
-          <TableCell className="text-xs md:text-sm py-2 md:py-3 pl-6 md:pl-8">
+          <TableCell className="text-xs py-2 pl-6">
             <span className="text-muted-foreground">
               {format(parseDateOnly(expense.expense_date), "dd/MM", { locale: ptBR })}
             </span>
           </TableCell>
-          <TableCell />
-          <TableCell className="text-xs md:text-sm hidden lg:table-cell text-muted-foreground">
+          <TableCell className="hidden xl:table-cell" />
+          <TableCell className="text-xs hidden xl:table-cell text-muted-foreground">
             {expense.description}
           </TableCell>
-          <TableCell className="py-2 md:py-3 hidden sm:table-cell">
+          <TableCell className="py-2 hidden xl:table-cell">
             {isOpExpenseEffective(expense) ? (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-success/20 text-success">
                 <CheckCircle className="h-3 w-3" />
-                <span className="hidden md:inline">Efetivado</span>
+                Efetivado
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-warning/20 text-warning">
                 <Clock className="h-3 w-3" />
-                <span className="hidden md:inline">Agendado</span>
+                Agendado
               </span>
             )}
           </TableCell>
-          <TableCell className="text-right py-2 md:py-3">
-            <span className="text-destructive font-semibold text-xs md:text-sm">
+          <TableCell className="text-right py-2">
+            <span className="text-destructive font-semibold text-xs whitespace-nowrap">
               -{formatCurrency(Number(expense.amount))}
             </span>
           </TableCell>
-          <TableCell className="text-right py-2 md:py-3">
-            <div className="flex items-center justify-end gap-0.5 md:gap-1">
-              <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 hover:bg-muted" onClick={() => onEdit(expense)}>
-                <Pencil className="h-3.5 w-3.5 md:h-4 md:w-4" />
+          <TableCell className="text-right py-2">
+            <div className="flex items-center justify-end gap-0">
+              <Button variant="ghost" size="icon" className="h-6 w-6 hover:bg-muted" onClick={() => onEdit(expense)}>
+                <Pencil className="h-3 w-3" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => onDelete(expense.id)}>
-                <Trash2 className="h-3.5 w-3.5 md:h-4 md:w-4" />
+              <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => onDelete(expense.id)}>
+                <Trash2 className="h-3 w-3" />
               </Button>
             </div>
           </TableCell>
