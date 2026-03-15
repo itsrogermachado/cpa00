@@ -80,13 +80,13 @@ export default function Landing() {
             {/* Main Card */}
             <div className="auth-card-minimal rounded-2xl p-5 xs:p-7 sm:p-9 w-full animate-auth-card">
               <div className="flex justify-center mb-4 animate-auth-field opacity-0" style={{ animationDelay: '0.2s' }}>
-                <img src={logo} alt="CPA 00" className="h-16 sm:h-20 w-auto object-contain" />
+                <img src={logo} alt="00 CPA" className="h-16 sm:h-20 w-auto object-contain" />
               </div>
               <h1 
                 className="text-center text-lg xs:text-xl sm:text-2xl font-display font-bold mb-2 animate-auth-field opacity-0 text-transparent bg-clip-text bg-gradient-to-r from-foreground to-muted-foreground"
                 style={{ animationDelay: '0.3s' }}
               >
-                Bem-vindo ao CPA 00
+                Bem-vindo ao 00 CPA
               </h1>
               
               <p 

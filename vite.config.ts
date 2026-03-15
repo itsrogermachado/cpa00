@@ -41,9 +41,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       manifest: {
-        name: "CPA 00 - Dashboard Financeiro",
-        short_name: "CPA 00",
-        description: "Dashboard financeiro CPA 00",
+        name: "00 CPA - Dashboard Financeiro",
+        short_name: "00 CPA",
+        description: "Dashboard financeiro 00 CPA",
         theme_color: "#0f172a",
         background_color: "#0f172a",
         display: "standalone",
