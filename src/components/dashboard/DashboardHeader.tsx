@@ -157,9 +157,9 @@ export function DashboardHeader({
             className="hidden md:block focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background rounded-full transition-all duration-300 hover:scale-110"
             title="Meu Perfil"
           >
-            <Avatar className="h-8 w-8 border-2 border-border/30 hover:border-success/40 transition-all duration-300 hover:shadow-neon-green">
+            <Avatar className="h-8 w-8 border-2 border-border/30 hover:border-primary/40 transition-all duration-300 hover:shadow-neon-red">
               <AvatarImage src={profile?.avatar_url || undefined} alt={profile?.full_name || 'Avatar'} />
-              <AvatarFallback className="text-xs bg-success/10 text-success font-semibold font-display">
+              <AvatarFallback className="text-xs bg-primary/10 text-primary font-semibold font-display">
                 {getInitials()}
               </AvatarFallback>
             </Avatar>
