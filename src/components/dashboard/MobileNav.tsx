@@ -124,7 +124,7 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                   )}
                   <span className={cn(
                     "shrink-0 relative",
-                    currentTab === item.id ? "text-success" : "text-muted-foreground"
+                    currentTab === item.id ? "text-primary" : "text-muted-foreground"
                   )}>
                     {item.icon}
                     
