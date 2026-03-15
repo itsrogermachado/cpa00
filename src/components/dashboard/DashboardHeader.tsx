@@ -109,7 +109,7 @@ export function DashboardHeader({
               <h1 className="text-base sm:text-lg md:text-xl font-display font-bold text-foreground">
                 00 CPA
               </h1>
-              <Sparkles className="h-3 sm:h-3.5 w-3 sm:w-3.5 text-success animate-pulse-glow" />
+              <Sparkles className="h-3 sm:h-3.5 w-3 sm:w-3.5 text-gold animate-pulse-glow" />
             </div>
             <p className="text-xs md:text-sm text-muted-foreground/50 font-display hidden sm:block">
               Painel de Controle

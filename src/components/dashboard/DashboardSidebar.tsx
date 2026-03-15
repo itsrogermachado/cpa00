@@ -105,7 +105,7 @@ export function DashboardSidebar({
         className={cn(
           "absolute -right-3 top-[200px] z-50 h-6 w-6 rounded-full",
           "bg-card/80 backdrop-blur-xl border border-border/40 shadow-lg",
-          "hover:bg-success/10 text-muted-foreground hover:text-success",
+          "hover:bg-primary/10 text-muted-foreground hover:text-primary",
           "transition-all duration-300 hover:scale-110"
         )}
       >
