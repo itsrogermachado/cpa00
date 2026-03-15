@@ -53,13 +53,13 @@ export function WelcomeCard({
 
   return (
     <div className="relative overflow-hidden dash-glass p-4 sm:p-5 animate-slide-up-fade">
-      <div className="absolute inset-0 bg-gradient-to-br from-success/3 via-transparent to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/3 via-transparent to-transparent pointer-events-none" />
       
       <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {/* Left: Greeting */}
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-success/10 shrink-0">
-            <GreetingIcon className="h-5 w-5 text-success" />
+          <div className="p-2 rounded-xl bg-gold/10 shrink-0">
+            <GreetingIcon className="h-5 w-5 text-gold" />
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-display font-bold text-foreground">
@@ -125,7 +125,7 @@ export function WelcomeCard({
               className={cn(
                 "h-full rounded-full transition-all duration-700",
                 dailyGoalProgress >= 100
-                  ? "bg-gradient-to-r from-success to-success/70 shadow-[0_0_10px_hsl(var(--neon-green))]"
+                  ? "bg-gradient-to-r from-gold to-gold/70 shadow-[0_0_10px_hsl(var(--gold))]"
                   : "bg-gradient-to-r from-gold to-gold/70"
               )}
               style={{ width: `${Math.min(dailyGoalProgress, 100)}%` }}

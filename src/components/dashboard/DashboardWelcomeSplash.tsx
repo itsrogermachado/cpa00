@@ -28,7 +28,7 @@ export function DashboardWelcomeSplash({ userName, isNewUser, onFinish }: Dashbo
       }`}
     >
       {/* Ambient effects */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,_hsl(155_100%_50%_/_0.06),_transparent_60%)] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,_hsl(0_80%_50%_/_0.06),_transparent_60%)] pointer-events-none" />
 
       <div
         className={`flex flex-col items-center gap-5 text-center px-6 transition-all duration-1000 ease-out ${
@@ -43,9 +43,9 @@ export function DashboardWelcomeSplash({ userName, isNewUser, onFinish }: Dashbo
         <div className="relative">
           <div className="absolute inset-0 rounded-full bg-primary/20 blur-2xl scale-[2] animate-pulse" />
           {isNewUser ? (
-            <Rocket className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--neon-green)_/_0.4)]" />
+            <Rocket className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--primary)_/_0.4)]" />
           ) : (
-            <Sparkles className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--neon-green)_/_0.4)]" />
+            <Sparkles className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--primary)_/_0.4)]" />
           )}
         </div>
 

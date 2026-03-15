@@ -58,21 +58,21 @@ export function DashboardSidebar({
           className={cn(
             "w-full flex items-center gap-3 h-10 px-3 rounded-xl transition-all duration-200 group/item relative",
             isActive && [
-              "text-foreground font-medium bg-success/[0.06]",
+              "text-foreground font-medium bg-primary/[0.06]",
             ],
             !isActive && "text-muted-foreground hover:text-foreground hover:bg-muted/20",
             isCollapsed && "justify-center px-2"
           )}
         >
-          {/* Active indicator — neon green left bar */}
+          {/* Active indicator — red left bar */}
           {isActive && (
-            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-success shadow-[0_0_8px_hsl(var(--neon-green))]" />
+            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
           )}
 
           <div className="relative shrink-0">
             <Icon className={cn(
               "h-[18px] w-[18px] transition-all duration-200",
-              isActive ? "text-success" : "text-muted-foreground group-hover/item:text-foreground"
+              isActive ? "text-primary" : "text-muted-foreground group-hover/item:text-foreground"
             )} strokeWidth={1.5} />
           </div>
           {!isCollapsed && (
@@ -105,7 +105,7 @@ export function DashboardSidebar({
         className={cn(
           "absolute -right-3 top-[200px] z-50 h-6 w-6 rounded-full",
           "bg-card/80 backdrop-blur-xl border border-border/40 shadow-lg",
-          "hover:bg-success/10 text-muted-foreground hover:text-success",
+          "hover:bg-primary/10 text-muted-foreground hover:text-primary",
           "transition-all duration-300 hover:scale-110"
         )}
       >

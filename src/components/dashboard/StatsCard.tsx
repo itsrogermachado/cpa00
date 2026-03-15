@@ -37,7 +37,7 @@ export function StatsCard({ title, value, subtitle, icon, trend, className }: St
       {/* Ambient glow background */}
       <div className={cn(
         "absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none",
-        trend === 'up' && "bg-[radial-gradient(ellipse_at_bottom_right,_hsl(155_100%_50%_/_0.06),_transparent_70%)]",
+        trend === 'up' && "bg-[radial-gradient(ellipse_at_bottom_right,_hsl(152_76%_40%_/_0.06),_transparent_70%)]",
         trend === 'down' && "bg-[radial-gradient(ellipse_at_bottom_right,_hsl(0_72%_58%_/_0.06),_transparent_70%)]",
       )} />
       

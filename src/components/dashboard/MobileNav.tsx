@@ -120,11 +120,11 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                   )}
                 >
                   {currentTab === item.id && (
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-success shadow-[0_0_8px_hsl(var(--neon-green))]" />
+                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
                   )}
                   <span className={cn(
                     "shrink-0 relative",
-                    currentTab === item.id ? "text-success" : "text-muted-foreground"
+                    currentTab === item.id ? "text-primary" : "text-muted-foreground"
                   )}>
                     {item.icon}
                     
@@ -132,7 +132,7 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                   <span className="flex-1 font-medium">{item.label}</span>
                   <ChevronRight className={cn(
                     "h-4 w-4 transition-transform",
-                    currentTab === item.id ? "text-success" : "text-muted-foreground"
+                    currentTab === item.id ? "text-primary" : "text-muted-foreground"
                   )} />
                 </button>
               ))}
@@ -157,18 +157,18 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                     )}
                   >
                     {currentTab === item.id && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-success shadow-[0_0_8px_hsl(var(--neon-green))]" />
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
                     )}
                     <span className={cn(
                       "shrink-0",
-                      currentTab === item.id ? "text-success" : "text-muted-foreground"
+                      currentTab === item.id ? "text-primary" : "text-muted-foreground"
                     )}>
                       {item.icon}
                     </span>
                     <span className="flex-1 font-medium">{item.label}</span>
                     <ChevronRight className={cn(
                       "h-4 w-4 transition-transform",
-                      currentTab === item.id ? "text-success" : "text-muted-foreground"
+                      currentTab === item.id ? "text-primary" : "text-muted-foreground"
                     )} />
                   </button>
                 ))}
