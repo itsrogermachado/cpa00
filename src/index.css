@@ -451,7 +451,7 @@
   /* Neon text gradient utility */
   .neon-text-green {
     @apply text-transparent bg-clip-text;
-    background-image: linear-gradient(to right, hsl(155 80% 65%), hsl(155 100% 45%));
+    background-image: linear-gradient(to right, hsl(152 60% 55%), hsl(152 76% 40%));
   }
 
   .neon-text-red {
