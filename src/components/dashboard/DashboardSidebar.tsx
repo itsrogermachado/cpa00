@@ -55,11 +55,9 @@ export function DashboardSidebar({
   const { isAdmin } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const NavItem = ({ item }: { item: { id: string; label: string; icon: any; hasBadge?: boolean; hasPromo?: boolean } }) => {
+  const NavItem = ({ item }: { item: { id: string; label: string; icon: any } }) => {
     const isActive = currentTab === item.id;
     const Icon = item.icon;
-    const showBadge = item.hasBadge && newTutorialsCount > 0;
-    const showPromo = item.hasPromo && !isActive;
 
     return (
       <div className="relative group/tooltip">
