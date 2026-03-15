@@ -184,22 +184,6 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
               </nav>
             )}
 
-            {/* External Links */}
-            <div className="px-3 mt-6">
-              <p className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-                Links Externos
-              </p>
-              <a
-                href="https://check.proxynovaera.shop/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all hover:bg-muted"
-              >
-                <Shield className="h-5 w-5 text-muted-foreground" />
-                <span className="flex-1 font-medium">Consulte sua proxy</span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </a>
-            </div>
           </ScrollArea>
 
           {/* Footer */}
