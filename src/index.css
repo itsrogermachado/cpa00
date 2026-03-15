@@ -1048,8 +1048,8 @@
   height: 100%;
   width: 0%;
   border-radius: 2px;
-  background: linear-gradient(90deg, hsl(var(--neon-green)), hsl(var(--primary)));
-  box-shadow: 0 0 10px hsl(var(--neon-green) / 0.5);
+  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--gold)));
+  box-shadow: 0 0 10px hsl(var(--primary) / 0.5);
   animation: splash-loader-fill 3.5s cubic-bezier(0.4, 0, 0.2, 1) 0.8s forwards;
 }
 
