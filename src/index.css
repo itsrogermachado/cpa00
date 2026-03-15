@@ -462,7 +462,7 @@
   /* Cockpit card accent bar */
   .cockpit-bar-green {
     @apply absolute top-0 left-3 right-3 h-[2px] rounded-full;
-    background: linear-gradient(90deg, transparent, hsl(155 100% 50%), transparent);
+    background: linear-gradient(90deg, transparent, hsl(152 76% 40%), transparent);
   }
   .cockpit-bar-red {
     @apply absolute top-0 left-3 right-3 h-[2px] rounded-full;
