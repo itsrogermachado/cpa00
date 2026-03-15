@@ -225,7 +225,7 @@ export default function Dashboard() {
 
   const handleWelcomeSplashFinish = () => {
     setShowWelcomeSplash(false);
-    if (!localStorage.getItem('nova-era-onboarding-done')) {
+    if (!localStorage.getItem('00cpa-onboarding-done')) {
       setShowOnboarding(true);
     }
   };

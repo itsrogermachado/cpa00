@@ -41,9 +41,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       manifest: {
-        name: "Nova Era - Dashboard Financeiro",
-        short_name: "Nova Era",
-        description: "Dashboard financeiro Nova Era",
+        name: "00CPA - Dashboard Financeiro",
+        short_name: "00CPA",
+        description: "Dashboard financeiro 00CPA",
         theme_color: "#0f172a",
         background_color: "#0f172a",
         display: "standalone",
