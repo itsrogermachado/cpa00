@@ -169,31 +169,31 @@ function OpCategoryGroupRows({
         className="border-b border-border/30 bg-muted/40 cursor-pointer hover:bg-muted/60 transition-colors"
         onClick={onToggle}
       >
-        <TableCell className="py-2 md:py-3 px-2">
+        <TableCell className="py-2 md:py-3 px-1">
           {isExpanded ? (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
           ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           )}
         </TableCell>
         <TableCell className="text-xs md:text-sm py-2 md:py-3">
-          <div className="flex items-center gap-1.5 md:gap-2">
+          <div className="flex items-center gap-1.5">
             <div
-              className="w-2.5 h-2.5 md:w-3 md:h-3 rounded-full shrink-0 ring-2 ring-offset-1 ring-offset-card"
+              className="w-2 h-2 md:w-2.5 md:h-2.5 rounded-full shrink-0 ring-2 ring-offset-1 ring-offset-card"
               style={{ backgroundColor: group.categoryColor, boxShadow: `0 0 8px ${group.categoryColor}40` }}
             />
-            <span className="font-semibold">{group.categoryName}</span>
+            <span className="font-semibold truncate">{group.categoryName}</span>
           </div>
         </TableCell>
         <TableCell className="text-xs md:text-sm py-2 md:py-3">
-          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
             {group.count}
           </span>
         </TableCell>
-        <TableCell className="hidden md:table-cell" />
-        <TableCell />
+        <TableCell className="hidden lg:table-cell" />
+        <TableCell className="hidden sm:table-cell" />
         <TableCell className="text-right py-2 md:py-3">
-          <span className="text-destructive font-bold text-xs md:text-sm px-2 py-1 rounded-md bg-destructive/10">
+          <span className="text-destructive font-bold text-xs md:text-sm px-1.5 py-0.5 rounded-md bg-destructive/10 whitespace-nowrap">
             -{formatCurrency(group.total)}
           </span>
         </TableCell>
