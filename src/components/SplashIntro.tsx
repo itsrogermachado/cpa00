@@ -32,7 +32,7 @@ export function SplashIntro({ onFinish }: { onFinish: () => void }) {
       {/* Welcome text */}
       <div className="splash-logo-wrapper">
         <div className="splash-logo-glow" />
-        <span className="splash-welcome-text">Bem-vindo à 00CPA</span>
+        <span className="splash-welcome-text">Bem-vindo à CPA 00</span>
       </div>
 
       {/* Subtitle */}

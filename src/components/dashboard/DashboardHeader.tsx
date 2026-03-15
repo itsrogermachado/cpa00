@@ -107,7 +107,7 @@ export function DashboardHeader({
           <div className="hidden sm:block">
             <div className="flex items-center gap-1.5 sm:gap-2">
               <h1 className="text-base sm:text-lg md:text-xl font-display font-bold text-foreground">
-                00CPA
+                CPA 00
               </h1>
               <Sparkles className="h-3 sm:h-3.5 w-3 sm:w-3.5 text-success animate-pulse-glow" />
             </div>

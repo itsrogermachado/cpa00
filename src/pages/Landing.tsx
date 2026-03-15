@@ -86,7 +86,7 @@ export default function Landing() {
                 className="text-center text-lg xs:text-xl sm:text-2xl font-display font-bold mb-2 animate-auth-field opacity-0 text-transparent bg-clip-text bg-gradient-to-r from-foreground to-muted-foreground"
                 style={{ animationDelay: '0.3s' }}
               >
-                Bem-vindo ao 00CPA
+                Bem-vindo ao CPA 00
               </h1>
               
               <p 
