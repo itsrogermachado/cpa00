@@ -8,15 +8,11 @@ import {
   BarChart3, 
   Calculator, 
   Users, 
-  Package, 
-  ShoppingBag,
-  Ticket,
   User,
   Globe,
   LogOut,
   ChevronLeft,
   ChevronRight,
-  DollarSign,
   LayoutDashboard,
 } from 'lucide-react';
 import { useState } from 'react';
