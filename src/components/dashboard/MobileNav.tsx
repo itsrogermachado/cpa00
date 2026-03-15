@@ -139,7 +139,7 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                     currentTab === item.id ? "text-success" : "text-muted-foreground"
                   )}>
                     {item.icon}
-                    {item.id === 'tutorials' && <NotificationBadge count={newTutorialsCount} />}
+                    
                   </span>
                   <span className="flex-1 font-medium">{item.label}</span>
                   <ChevronRight className={cn(
