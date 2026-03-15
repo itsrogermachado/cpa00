@@ -200,7 +200,6 @@ function CategoryGroupRows({
             -{formatCurrency(group.total)}
           </span>
         </TableCell>
-        <TableCell />
       </TableRow>
 
       {/* Expanded individual expense rows */}
