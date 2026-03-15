@@ -168,7 +168,7 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                     <span className="flex-1 font-medium">{item.label}</span>
                     <ChevronRight className={cn(
                       "h-4 w-4 transition-transform",
-                      currentTab === item.id ? "text-success" : "text-muted-foreground"
+                      currentTab === item.id ? "text-primary" : "text-muted-foreground"
                     )} />
                   </button>
                 ))}

@@ -174,7 +174,7 @@ export function DashboardHeader({
           <Button 
             size="sm" 
             onClick={onOpenNewOperation} 
-            className="md:hidden gap-2 bg-success hover:bg-success/90 text-success-foreground h-9 rounded-xl shadow-neon-green"
+            className="md:hidden gap-2 bg-primary hover:bg-primary/90 text-primary-foreground h-9 rounded-xl shadow-neon-red"
           >
             <Plus className="h-4 w-4" />
           </Button>
