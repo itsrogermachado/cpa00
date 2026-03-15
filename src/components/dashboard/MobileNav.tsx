@@ -75,15 +75,10 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
   const memberItems: NavItem[] = [
     { id: 'overview', label: 'Visão Geral', icon: <LayoutDashboard className="h-5 w-5" /> },
     { id: 'my-operations', label: 'Minhas Operações', icon: <TrendingUp className="h-5 w-5" /> },
-    { id: 'my-expenses', label: 'Meus Gastos', icon: <Receipt className="h-5 w-5" /> },
+    { id: 'my-expenses', label: 'Gastos', icon: <Receipt className="h-5 w-5" /> },
     { id: 'comparison', label: 'Comparativo', icon: <Scale className="h-5 w-5" /> },
-    { id: 'tutorials', label: 'Tutoriais', icon: <Video className="h-5 w-5" /> },
-    { id: 'surebet', label: 'Calculadora Surebet', icon: <Calculator className="h-5 w-5" /> },
+    { id: 'surebet', label: 'Surebet', icon: <Calculator className="h-5 w-5" /> },
     { id: 'team', label: 'Meu Time', icon: <Users className="h-5 w-5" /> },
-    { id: 'store', label: 'Loja', icon: <ShoppingBag className="h-5 w-5" /> },
-    { id: 'my-orders', label: 'Meus Pedidos', icon: <Package className="h-5 w-5" /> },
-    { id: 'ranking', label: 'Ranking', icon: <Trophy className="h-5 w-5" /> },
-    { id: 'suggestions', label: 'Sugestões', icon: <Lightbulb className="h-5 w-5" /> },
   ];
 
   const adminItems: NavItem[] = [
