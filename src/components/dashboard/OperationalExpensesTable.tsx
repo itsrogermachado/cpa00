@@ -197,7 +197,6 @@ function OpCategoryGroupRows({
             -{formatCurrency(group.total)}
           </span>
         </TableCell>
-        <TableCell />
       </TableRow>
 
       {isExpanded && group.expenses
