@@ -300,7 +300,7 @@
       0 10px 20px -5px hsl(var(--glass-shadow)),
       0 20px 40px -10px hsl(var(--glass-shadow)),
       0 30px 60px -15px hsl(var(--glass-shadow)),
-      0 0 30px hsl(var(--success) / 0.08);
+      0 0 30px hsl(var(--primary) / 0.08);
   }
 
   /* Success glow effect */
