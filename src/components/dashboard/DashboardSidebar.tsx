@@ -58,7 +58,7 @@ export function DashboardSidebar({
           className={cn(
             "w-full flex items-center gap-3 h-10 px-3 rounded-xl transition-all duration-200 group/item relative",
             isActive && [
-              "text-foreground font-medium bg-success/[0.06]",
+              "text-foreground font-medium bg-primary/[0.06]",
             ],
             !isActive && "text-muted-foreground hover:text-foreground hover:bg-muted/20",
             isCollapsed && "justify-center px-2"
