@@ -131,14 +131,6 @@ export function DashboardHeader({
             </Button>
 
             {/* Visual separator */}
-            <div className="h-5 w-px bg-border/30" />
-
-            <Button size="sm" variant="outline" asChild className="gap-2 h-8 text-sm px-3 rounded-xl border-border/30 bg-transparent hover:bg-muted/30 text-muted-foreground hover:text-foreground transition-all duration-200">
-              <a href="https://check.proxynovaera.shop/" target="_blank" rel="noopener noreferrer">
-                <Shield className="h-3.5 w-3.5" />
-                <span>Consulte sua proxy</span>
-              </a>
-            </Button>
 
             {isAdmin && (
               <Button 
