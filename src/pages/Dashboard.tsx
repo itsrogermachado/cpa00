@@ -79,7 +79,7 @@ export default function Dashboard() {
   const { profile } = useProfile();
   const { expenses, effectiveExpenses, upcomingExpenses, categories, isLoading: expLoading, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses(dateRange);
   const { goals, createGoal, updateGoal, deleteGoal } = useGoals();
-  const { expenses: opExpenses, effectiveExpenses: opEffective, total: opTotal, isLoading: opExpLoading, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(dateRange);
+  const { expenses: opExpenses, total: opTotal, isLoading: opExpLoading, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(dateRange);
 
   // Fetch cooperation changes with type info, filtered by date range
   const { data: coopChangesWithType = [] } = useQuery({
