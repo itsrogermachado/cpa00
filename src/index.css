@@ -673,7 +673,7 @@
   z-index: 0;
 }
 
-/* Secondary ambient glow — green mesh */
+/* Secondary ambient glow — red/gold mesh */
 .auth-ambient {
   position: absolute;
   top: 10%;
@@ -682,8 +682,8 @@
   width: 900px;
   height: 700px;
   background: 
-    radial-gradient(ellipse at 30% 30%, hsl(155 100% 50% / 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 70%, hsl(210 100% 60% / 0.04) 0%, transparent 50%);
+    radial-gradient(ellipse at 30% 30%, hsl(0 80% 50% / 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 70%, hsl(38 92% 55% / 0.04) 0%, transparent 50%);
   pointer-events: none;
   z-index: 0;
 }
