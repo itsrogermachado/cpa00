@@ -450,18 +450,10 @@ export default function Dashboard() {
                 {currentTab === 'my-operations' && 'Minhas Operações'}
                 {currentTab === 'my-expenses' && 'Meus Gastos'}
                 {currentTab === 'comparison' && 'Comparativo'}
-                {currentTab === 'tutorials' && 'Tutoriais'}
                 {currentTab === 'surebet' && 'Calculadora Surebet'}
                 {currentTab === 'team' && 'Meu Time'}
-                {currentTab === 'store' && 'Loja'}
-                {currentTab === 'store-categories' && 'Categorias da Loja'}
-                {currentTab === 'store-products' && 'Produtos da Loja'}
-                {currentTab === 'store-coupons' && 'Cupons de Desconto'}
-                {currentTab === 'store-coupons' && 'Cupons de Desconto'}
                 {currentTab === 'individual' && 'Usuários Individuais'}
                 {currentTab === 'global' && 'Visão Global'}
-                {currentTab === 'suggestions' && 'Sugestões'}
-                {currentTab === 'ranking' && 'Ranking Top 10'}
               </span>
             </div>
 
