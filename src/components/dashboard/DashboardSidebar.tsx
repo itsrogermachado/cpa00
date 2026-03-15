@@ -37,13 +37,8 @@ const mainNavItems = [
   { id: 'my-operations', label: 'Minhas Operações', icon: Receipt },
   { id: 'my-expenses', label: 'Gastos', icon: Wallet },
   { id: 'comparison', label: 'Comparativo', icon: BarChart3 },
-  { id: 'tutorials', label: 'Tutoriais', icon: Video, hasBadge: true },
   { id: 'surebet', label: 'Surebet', icon: Calculator },
   { id: 'team', label: 'Meu Time', icon: Users },
-  { id: 'store', label: 'Loja', icon: ShoppingBag, hasPromo: true },
-  { id: 'my-orders', label: 'Meus Pedidos', icon: Package },
-  { id: 'ranking', label: 'Ranking', icon: Trophy },
-  { id: 'suggestions', label: 'Sugestões', icon: Lightbulb },
 ];
 
 const adminNavItems = [
