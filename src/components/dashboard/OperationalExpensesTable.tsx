@@ -96,13 +96,13 @@ function OperationalExpensesTableComponent({ expenses, isLoading, onAdd, onEdit,
           <Table>
             <TableHeader>
               <TableRow className="border-b border-border/50 bg-muted/30">
-                <TableHead className="text-xs md:text-sm font-semibold w-8"></TableHead>
+                <TableHead className="text-xs md:text-sm font-semibold w-6 px-1"></TableHead>
                 <TableHead className="text-xs md:text-sm font-semibold">Categoria</TableHead>
-                <TableHead className="text-xs md:text-sm font-semibold">Qtd</TableHead>
-                <TableHead className="text-xs md:text-sm hidden md:table-cell font-semibold">Descrição</TableHead>
-                <TableHead className="text-xs md:text-sm font-semibold">Status</TableHead>
+                <TableHead className="text-xs md:text-sm font-semibold w-10">Qtd</TableHead>
+                <TableHead className="text-xs md:text-sm hidden lg:table-cell font-semibold">Descrição</TableHead>
+                <TableHead className="text-xs md:text-sm hidden sm:table-cell font-semibold">Status</TableHead>
                 <TableHead className="text-xs md:text-sm text-right font-semibold">Valor</TableHead>
-                <TableHead className="text-xs md:text-sm text-right font-semibold">Ações</TableHead>
+                <TableHead className="text-xs md:text-sm text-right font-semibold w-20">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
