@@ -25,7 +25,7 @@ import { OperationDialog } from '@/components/dashboard/OperationDialog';
 import { ExpenseDialog } from '@/components/dashboard/ExpenseDialog';
 import { OperationalExpensesTable } from '@/components/dashboard/OperationalExpensesTable';
 import { OperationalExpenseDialog } from '@/components/dashboard/OperationalExpenseDialog';
-import { ProfitEvolutionChart } from '@/components/dashboard/ProfitEvolutionChart';
+
 
 import { UpcomingExpensesCard } from '@/components/dashboard/UpcomingExpensesCard';
 import { GoalsCard } from '@/components/dashboard/GoalsCard';
