@@ -410,7 +410,6 @@ export default function Dashboard() {
                 onTabChange={setCurrentTab}
                 onSignOut={handleSignOut}
               />
-              />
             }
           />
         </div>
