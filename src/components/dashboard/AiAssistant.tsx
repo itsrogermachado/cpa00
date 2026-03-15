@@ -543,7 +543,7 @@ export function AiAssistant({ context, embedded = false }: AiAssistantProps) {
                     <Sparkles className="h-4 w-4 text-primary-foreground" />
                   </div>
                   <div>
-                    <SheetTitle className="text-sm font-semibold">Assistente CPA 00</SheetTitle>
+                    <SheetTitle className="text-sm font-semibold">Assistente 00 CPA</SheetTitle>
                     <p className="text-xs text-muted-foreground">Analisa texto e imagens</p>
                   </div>
                 </div>
