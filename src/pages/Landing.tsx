@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import InlineLoginPanel from '@/components/landing/InlineLoginPanel';
 import { ThemeToggle } from '@/components/dashboard/ThemeToggle';
 import { SplashIntro } from '@/components/SplashIntro';
+import logo from '@/assets/logo-00cpa.png';
 
 export default function Landing() {
   const { user, isLoading } = useAuth();
