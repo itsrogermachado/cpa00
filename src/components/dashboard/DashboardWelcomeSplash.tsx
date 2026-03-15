@@ -43,9 +43,9 @@ export function DashboardWelcomeSplash({ userName, isNewUser, onFinish }: Dashbo
         <div className="relative">
           <div className="absolute inset-0 rounded-full bg-primary/20 blur-2xl scale-[2] animate-pulse" />
           {isNewUser ? (
-            <Rocket className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--neon-green)_/_0.4)]" />
+            <Rocket className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--primary)_/_0.4)]" />
           ) : (
-            <Sparkles className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--neon-green)_/_0.4)]" />
+            <Sparkles className="relative w-14 h-14 text-primary drop-shadow-[0_0_15px_hsl(var(--primary)_/_0.4)]" />
           )}
         </div>
 
