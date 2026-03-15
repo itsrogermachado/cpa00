@@ -36,7 +36,7 @@ import { ExpenseCategoryManager } from '@/components/dashboard/ExpenseCategoryMa
 import { WelcomeCard } from '@/components/dashboard/WelcomeCard';
 import { ResultsHeatmap } from '@/components/dashboard/ResultsHeatmap';
 import { DashboardWelcomeSplash } from '@/components/dashboard/DashboardWelcomeSplash';
-import { OnboardingTutorial } from '@/components/dashboard/OnboardingTutorial';
+
 // Lazy load heavy/less-used tabs
 const AdminIndividualTab = lazy(() => import('@/components/dashboard/AdminIndividualTab').then(m => ({ default: m.AdminIndividualTab })));
 const AdminGlobalTab = lazy(() => import('@/components/dashboard/AdminGlobalTab').then(m => ({ default: m.AdminGlobalTab })));
@@ -214,20 +214,15 @@ export default function Dashboard() {
   const [opExpenseDialogOpen, setOpExpenseDialogOpen] = useState(false);
   const [editingOpExpense, setEditingOpExpense] = useState<OperationalExpense | null>(null);
 
-  // Welcome splash & onboarding
+  // Welcome splash
   const [showWelcomeSplash, setShowWelcomeSplash] = useState(true);
-  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const isNewUser = useMemo(() => {
-    // Consider "new" if user has no operations and hasn't completed onboarding
-    return operations.length === 0 && !localStorage.getItem('00cpa-onboarding-done');
+    return operations.length === 0;
   }, [operations]);
 
   const handleWelcomeSplashFinish = () => {
     setShowWelcomeSplash(false);
-    if (!localStorage.getItem('00cpa-onboarding-done')) {
-      setShowOnboarding(true);
-    }
   };
 
   const handleSignOut = async () => {
@@ -387,8 +382,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen flex flex-col w-full bg-background">
-      {/* Onboarding Tutorial */}
-      <OnboardingTutorial open={showOnboarding} onClose={() => setShowOnboarding(false)} />
         {/* Layered ambient background — OLED cockpit */}
         <div className="fixed inset-0 bg-background pointer-events-none" />
         <div className="fixed inset-0 bg-[radial-gradient(circle_at_80%_20%,_hsl(155_100%_50%_/_0.04),_transparent_50%)] pointer-events-none" />
