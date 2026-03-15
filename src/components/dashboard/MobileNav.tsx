@@ -26,7 +26,7 @@ import {
   Ticket,
   DollarSign,
 } from 'lucide-react';
-import logo from '@/assets/logo-nova-era-elegant.jpg';
+import logo from '@/assets/logo-00cpa.png';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
