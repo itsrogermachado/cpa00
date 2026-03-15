@@ -11,7 +11,7 @@ import { useOperationalExpenses, OperationalExpense } from '@/hooks/useOperation
 import { useGoals } from '@/hooks/useGoals';
 import { useAllUsers } from '@/hooks/useAllUsers';
 import { useProfile } from '@/hooks/useProfile';
-import { useNewTutorialsNotification } from '@/hooks/useNewTutorialsNotification';
+import { useToast } from '@/hooks/use-toast';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
