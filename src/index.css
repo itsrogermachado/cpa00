@@ -939,7 +939,7 @@
   opacity: 0;
   transform: scale(0.8) translateY(10px);
   transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
-  filter: drop-shadow(0 0 20px hsl(var(--neon-green) / 0.3));
+  filter: drop-shadow(0 0 20px hsl(var(--gold) / 0.3));
 }
 
 .splash-overlay.reveal .splash-welcome-text,
