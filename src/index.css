@@ -384,7 +384,7 @@
   }
 
   .dark .table-row-premium:hover {
-    background: hsl(240 5% 12% / 0.8);
+    background: hsl(0 3% 13% / 0.8);
   }
 
   /* Premium progress bar */
