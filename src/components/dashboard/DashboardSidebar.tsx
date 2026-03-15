@@ -2,12 +2,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { NotificationBadge } from './NotificationBadge';
 import { 
   Receipt, 
   Wallet, 
   BarChart3, 
-  Video, 
   Calculator, 
   Users, 
   Package, 
@@ -20,8 +18,6 @@ import {
   ChevronRight,
   DollarSign,
   LayoutDashboard,
-  Lightbulb,
-  Trophy,
 } from 'lucide-react';
 import { useState } from 'react';
 
