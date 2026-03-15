@@ -220,7 +220,7 @@ export default function Dashboard() {
 
   const isNewUser = useMemo(() => {
     // Consider "new" if user has no operations and hasn't completed onboarding
-    return operations.length === 0 && !localStorage.getItem('nova-era-onboarding-done');
+    return operations.length === 0 && !localStorage.getItem('00cpa-onboarding-done');
   }, [operations]);
 
   const handleWelcomeSplashFinish = () => {
