@@ -719,7 +719,7 @@
   width: clamp(220px, 28vw, 320px);
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 15px 40px hsl(155 100% 50% / 0.1));
+  filter: drop-shadow(0 15px 40px hsl(0 80% 50% / 0.1));
   position: relative;
   z-index: 2;
 }
