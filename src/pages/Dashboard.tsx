@@ -32,7 +32,7 @@ import { UpcomingExpensesCard } from '@/components/dashboard/UpcomingExpensesCar
 import { GoalsCard } from '@/components/dashboard/GoalsCard';
 import { ComparisonTab } from '@/components/dashboard/ComparisonTab';
 import { AiAssistant } from '@/components/dashboard/AiAssistant';
-import { StorePromoBanner } from '@/components/dashboard/StorePromoBanner';
+
 import { ExpenseCategoryManager } from '@/components/dashboard/ExpenseCategoryManager';
 import { WelcomeCard } from '@/components/dashboard/WelcomeCard';
 import { ResultsHeatmap } from '@/components/dashboard/ResultsHeatmap';
