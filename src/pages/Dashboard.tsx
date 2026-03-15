@@ -345,12 +345,6 @@ export default function Dashboard() {
     topMethods,
   }), [profit, totalExpenses, netBalance, operations.length, todayStats.todayProfit, goalsProfit.weeklyProfit, topMethods]);
 
-  // Detect if viewing a single day (e.g., "Hoje")
-  const isSingleDayView = useMemo(() => {
-    const startDate = format(dateRange.start, 'yyyy-MM-dd');
-    const endDate = format(dateRange.end, 'yyyy-MM-dd');
-    return startDate === endDate;
-  }, [dateRange]);
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
