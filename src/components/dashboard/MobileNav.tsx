@@ -157,7 +157,7 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
                     )}
                   >
                     {currentTab === item.id && (
-                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-success shadow-[0_0_8px_hsl(var(--neon-green))]" />
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
                     )}
                     <span className={cn(
                       "shrink-0",
