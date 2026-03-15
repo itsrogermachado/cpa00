@@ -13,7 +13,6 @@ import {
   TrendingUp,
   Receipt,
   Scale,
-  Video,
   Calculator,
   Users,
   Globe,
@@ -26,8 +25,6 @@ import {
   ShoppingBag,
   Ticket,
   DollarSign,
-  Lightbulb,
-  Trophy,
 } from 'lucide-react';
 import logo from '@/assets/logo-nova-era-elegant.jpg';
 import { cn } from '@/lib/utils';
