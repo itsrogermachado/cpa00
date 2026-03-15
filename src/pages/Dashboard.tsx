@@ -382,8 +382,6 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen flex flex-col w-full bg-background">
-      {/* Onboarding Tutorial */}
-      <OnboardingTutorial open={showOnboarding} onClose={() => setShowOnboarding(false)} />
         {/* Layered ambient background — OLED cockpit */}
         <div className="fixed inset-0 bg-background pointer-events-none" />
         <div className="fixed inset-0 bg-[radial-gradient(circle_at_80%_20%,_hsl(155_100%_50%_/_0.04),_transparent_50%)] pointer-events-none" />
