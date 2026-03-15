@@ -64,9 +64,9 @@ export function DashboardSidebar({
             isCollapsed && "justify-center px-2"
           )}
         >
-          {/* Active indicator — neon green left bar */}
+          {/* Active indicator — red left bar */}
           {isActive && (
-            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-success shadow-[0_0_8px_hsl(var(--neon-green))]" />
+            <div className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full bg-primary shadow-[0_0_8px_hsl(var(--primary))]" />
           )}
 
           <div className="relative shrink-0">
