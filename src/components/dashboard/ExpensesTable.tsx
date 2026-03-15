@@ -221,7 +221,7 @@ function CategoryGroupRows({
             </span>
           </TableCell>
           <TableCell />
-          <TableCell className="text-xs md:text-sm hidden md:table-cell text-muted-foreground">
+          <TableCell className="text-xs md:text-sm hidden lg:table-cell text-muted-foreground">
             {expense.description}
           </TableCell>
           <TableCell className="py-2 md:py-3">
