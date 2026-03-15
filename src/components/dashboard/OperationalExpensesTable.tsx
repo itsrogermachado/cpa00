@@ -185,15 +185,15 @@ function OpCategoryGroupRows({
             <span className="font-semibold truncate">{group.categoryName}</span>
           </div>
         </TableCell>
-        <TableCell className="text-xs md:text-sm py-2 md:py-3">
-          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+        <TableCell className="text-xs py-2">
+          <span className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-muted text-muted-foreground hidden xl:inline-flex">
             {group.count}
           </span>
         </TableCell>
-        <TableCell className="hidden lg:table-cell" />
-        <TableCell className="hidden sm:table-cell" />
-        <TableCell className="text-right py-2 md:py-3">
-          <span className="text-destructive font-bold text-xs md:text-sm px-1.5 py-0.5 rounded-md bg-destructive/10 whitespace-nowrap">
+        <TableCell className="hidden xl:table-cell" />
+        <TableCell className="hidden xl:table-cell" />
+        <TableCell className="text-right py-2">
+          <span className="text-destructive font-bold text-xs px-1.5 py-0.5 rounded-md bg-destructive/10 whitespace-nowrap">
             -{formatCurrency(group.total)}
           </span>
         </TableCell>
