@@ -214,20 +214,15 @@ export default function Dashboard() {
   const [opExpenseDialogOpen, setOpExpenseDialogOpen] = useState(false);
   const [editingOpExpense, setEditingOpExpense] = useState<OperationalExpense | null>(null);
 
-  // Welcome splash & onboarding
+  // Welcome splash
   const [showWelcomeSplash, setShowWelcomeSplash] = useState(true);
-  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const isNewUser = useMemo(() => {
-    // Consider "new" if user has no operations and hasn't completed onboarding
-    return operations.length === 0 && !localStorage.getItem('00cpa-onboarding-done');
+    return operations.length === 0;
   }, [operations]);
 
   const handleWelcomeSplashFinish = () => {
     setShowWelcomeSplash(false);
-    if (!localStorage.getItem('00cpa-onboarding-done')) {
-      setShowOnboarding(true);
-    }
   };
 
   const handleSignOut = async () => {
