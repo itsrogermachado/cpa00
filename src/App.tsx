@@ -46,11 +46,9 @@ const App = () => (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <AuthProvider>
-            <CartProvider>
+           <AuthProvider>
               <Toaster />
               <Sonner />
-              <InstallButton />
               <UpdatePrompt />
               
               <BrowserRouter>
@@ -61,18 +59,13 @@ const App = () => (
                   <Route path="/cadastro" element={<Signup />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/profile" element={<Profile />} />
-                  <Route path="/loja/:slug" element={<StoreCategory />} />
-                  <Route path="/carrinho" element={<CartPage />} />
-                  <Route path="/meus-pedidos" element={<OrderLookup />} />
                   <Route path="/esqueci-senha" element={<ForgotPassword />} />
                   <Route path="/redefinir-senha" element={<ResetPassword />} />
-                  <Route path="/instalar" element={<Install />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 </Suspense>
               </BrowserRouter>
-            </CartProvider>
-          </AuthProvider>
+            </AuthProvider>
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>
