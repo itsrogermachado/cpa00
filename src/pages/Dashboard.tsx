@@ -632,6 +632,22 @@ export default function Dashboard() {
               </Suspense>
             )}
 
+            {currentTab === 'surebet' && (
+              <Suspense fallback={<TabLoader />}>
+                <div className="animate-fade-in">
+                  <SurebetCalculator />
+                </div>
+              </Suspense>
+            )}
+
+            {currentTab === 'team' && (
+              <Suspense fallback={<TabLoader />}>
+                <div className="animate-fade-in">
+                  <TeamTab />
+                </div>
+              </Suspense>
+            )}
+
             {isAdmin && currentTab === 'global' && (
               <Suspense fallback={<TabLoader />}>
                 <div className="animate-fade-in">
