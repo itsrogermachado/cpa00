@@ -36,7 +36,7 @@ import { ExpenseCategoryManager } from '@/components/dashboard/ExpenseCategoryMa
 import { WelcomeCard } from '@/components/dashboard/WelcomeCard';
 import { ResultsHeatmap } from '@/components/dashboard/ResultsHeatmap';
 import { DashboardWelcomeSplash } from '@/components/dashboard/DashboardWelcomeSplash';
-import { OnboardingTutorial } from '@/components/dashboard/OnboardingTutorial';
+
 // Lazy load heavy/less-used tabs
 const AdminIndividualTab = lazy(() => import('@/components/dashboard/AdminIndividualTab').then(m => ({ default: m.AdminIndividualTab })));
 const AdminGlobalTab = lazy(() => import('@/components/dashboard/AdminGlobalTab').then(m => ({ default: m.AdminGlobalTab })));
