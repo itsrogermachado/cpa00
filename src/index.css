@@ -792,12 +792,12 @@
 
 /* Icon */
 .auth-icon-minimal {
-  color: hsl(240 5% 40%);
+  color: hsl(0 3% 40%);
   transition: color 0.2s ease;
 }
 
 .auth-icon-minimal.auth-icon-active {
-  color: hsl(155 100% 50%);
+  color: hsl(0 80% 50%);
 }
 
 /* Toggle */
