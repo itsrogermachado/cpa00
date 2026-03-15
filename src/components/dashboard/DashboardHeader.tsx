@@ -124,7 +124,7 @@ export function DashboardHeader({
             <Button 
               size="sm" 
               onClick={onOpenNewOperation} 
-              className="gap-2 bg-success hover:bg-success/90 text-success-foreground h-9 px-5 rounded-xl shadow-neon-green hover:shadow-[0_0_30px_hsl(var(--neon-green)_/_0.35)] transition-all duration-300 font-display font-semibold hover:scale-[1.03]"
+              className="gap-2 bg-primary hover:bg-primary/90 text-primary-foreground h-9 px-5 rounded-xl shadow-neon-red hover:shadow-[0_0_30px_hsl(var(--primary)_/_0.35)] transition-all duration-300 font-display font-semibold hover:scale-[1.03]"
             >
               <Plus className="h-4 w-4" />
               <span>Nova Operação</span>
