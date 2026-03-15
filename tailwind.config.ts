@@ -114,11 +114,11 @@ export default {
         premium: "0 4px 6px -1px rgb(0 0 0 / 0.08), 0 10px 20px -5px rgb(0 0 0 / 0.08), 0 20px 40px -10px rgb(0 0 0 / 0.08)",
         "premium-lg": "0 10px 20px -5px rgb(0 0 0 / 0.1), 0 20px 40px -10px rgb(0 0 0 / 0.1), 0 30px 60px -15px rgb(0 0 0 / 0.1)",
         glow: "0 0 20px rgb(245 175 25 / 0.15)",
-        "glow-success": "0 0 20px rgb(0 255 136 / 0.2)",
-        "neon-green": "0 0 20px rgb(0 255 136 / 0.2)",
-        "neon-red": "0 0 20px rgb(255 50 50 / 0.15)",
-        "neon-blue": "0 0 20px rgb(60 130 255 / 0.2)",
-        "neon-gold": "0 0 15px rgb(245 158 11 / 0.1)",
+        "glow-success": "0 0 20px rgb(34 139 84 / 0.2)",
+        "neon-green": "0 0 20px rgb(34 139 84 / 0.2)",
+        "neon-red": "0 0 20px rgb(204 40 40 / 0.2)",
+        "neon-blue": "0 0 20px rgb(245 158 11 / 0.2)",
+        "neon-gold": "0 0 15px rgb(245 158 11 / 0.15)",
       },
       keyframes: {
         "accordion-down": {
