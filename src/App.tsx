@@ -7,8 +7,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { CartProvider } from "@/contexts/CartContext";
-import { InstallButton } from "@/components/InstallButton";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 
 // Lazy load pages for code splitting
@@ -18,12 +16,8 @@ const Signup = lazy(() => import("./pages/Signup"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Profile = lazy(() => import("./pages/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const StoreCategory = lazy(() => import("./pages/StoreCategory"));
-const CartPage = lazy(() => import("./pages/CartPage"));
-const OrderLookup = lazy(() => import("./pages/OrderLookup"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
-const Install = lazy(() => import("./pages/Install"));
 
 // Loading fallback component
 const PageLoader = () => (
@@ -52,11 +46,9 @@ const App = () => (
     <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <AuthProvider>
-            <CartProvider>
+           <AuthProvider>
               <Toaster />
               <Sonner />
-              <InstallButton />
               <UpdatePrompt />
               
               <BrowserRouter>
@@ -67,18 +59,13 @@ const App = () => (
                   <Route path="/cadastro" element={<Signup />} />
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/profile" element={<Profile />} />
-                  <Route path="/loja/:slug" element={<StoreCategory />} />
-                  <Route path="/carrinho" element={<CartPage />} />
-                  <Route path="/meus-pedidos" element={<OrderLookup />} />
                   <Route path="/esqueci-senha" element={<ForgotPassword />} />
                   <Route path="/redefinir-senha" element={<ResetPassword />} />
-                  <Route path="/instalar" element={<Install />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 </Suspense>
               </BrowserRouter>
-            </CartProvider>
-          </AuthProvider>
+            </AuthProvider>
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>
