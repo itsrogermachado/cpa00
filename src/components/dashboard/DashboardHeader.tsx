@@ -102,7 +102,7 @@ export function DashboardHeader({
           {/* Logo with glow */}
           <div className="relative group">
             <div className="absolute -inset-2 bg-gradient-to-r from-success/10 via-transparent to-transparent rounded-xl blur-md opacity-0 group-hover:opacity-100 transition-all duration-700" />
-            <img src={logo} alt="00CPA" className="relative h-8 sm:h-9 md:h-10 w-auto object-contain rounded-lg ring-1 ring-border/20" />
+            <img src={logo} alt="CPA 00" className="relative h-8 sm:h-9 md:h-10 w-auto object-contain rounded-lg ring-1 ring-border/20" />
           </div>
           <div className="hidden sm:block">
             <div className="flex items-center gap-1.5 sm:gap-2">
