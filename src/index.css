@@ -646,8 +646,8 @@
       -35deg,
       transparent 0%,
       transparent 40%,
-      hsl(155 100% 50% / 0.04) 42%,
-      hsl(155 100% 50% / 0.02) 44%,
+      hsl(0 80% 50% / 0.04) 42%,
+      hsl(0 80% 50% / 0.02) 44%,
       transparent 46%,
       transparent 100%
     ),
@@ -655,8 +655,8 @@
       -35deg,
       transparent 0%,
       transparent 55%,
-      hsl(155 100% 50% / 0.03) 57%,
-      hsl(155 100% 50% / 0.015) 59%,
+      hsl(38 92% 55% / 0.03) 57%,
+      hsl(38 92% 55% / 0.015) 59%,
       transparent 61%,
       transparent 100%
     ),
@@ -664,8 +664,8 @@
       -35deg,
       transparent 0%,
       transparent 70%,
-      hsl(210 100% 60% / 0.03) 72%,
-      hsl(210 100% 60% / 0.015) 74%,
+      hsl(0 80% 50% / 0.03) 72%,
+      hsl(0 80% 50% / 0.015) 74%,
       transparent 76%,
       transparent 100%
     );
