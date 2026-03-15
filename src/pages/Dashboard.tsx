@@ -204,11 +204,6 @@ export default function Dashboard() {
   }, [user, queryClient]);
 
 
-  useEffect(() => {
-    if (currentTab === 'tutorials') {
-      markTutorialsAsViewed();
-    }
-  }, [currentTab, markTutorialsAsViewed]);
 
   // Admin global data - only fetch when needed (tabs fetch internally)
 
