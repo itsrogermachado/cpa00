@@ -211,40 +211,40 @@ function OpCategoryGroupRows({
           )}
         >
           <TableCell />
-          <TableCell className="text-xs md:text-sm py-2 md:py-3 pl-6 md:pl-8">
+          <TableCell className="text-xs py-2 pl-6">
             <span className="text-muted-foreground">
               {format(parseDateOnly(expense.expense_date), "dd/MM", { locale: ptBR })}
             </span>
           </TableCell>
-          <TableCell />
-          <TableCell className="text-xs md:text-sm hidden lg:table-cell text-muted-foreground">
+          <TableCell className="hidden xl:table-cell" />
+          <TableCell className="text-xs hidden xl:table-cell text-muted-foreground">
             {expense.description}
           </TableCell>
-          <TableCell className="py-2 md:py-3 hidden sm:table-cell">
+          <TableCell className="py-2 hidden xl:table-cell">
             {isOpExpenseEffective(expense) ? (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-success/20 text-success">
                 <CheckCircle className="h-3 w-3" />
-                <span className="hidden md:inline">Efetivado</span>
+                Efetivado
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-xs font-medium bg-warning/20 text-warning">
                 <Clock className="h-3 w-3" />
-                <span className="hidden md:inline">Agendado</span>
+                Agendado
               </span>
             )}
           </TableCell>
-          <TableCell className="text-right py-2 md:py-3">
-            <span className="text-destructive font-semibold text-xs md:text-sm">
+          <TableCell className="text-right py-2">
+            <span className="text-destructive font-semibold text-xs whitespace-nowrap">
               -{formatCurrency(Number(expense.amount))}
             </span>
           </TableCell>
-          <TableCell className="text-right py-2 md:py-3">
-            <div className="flex items-center justify-end gap-0.5 md:gap-1">
-              <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 hover:bg-muted" onClick={() => onEdit(expense)}>
-                <Pencil className="h-3.5 w-3.5 md:h-4 md:w-4" />
+          <TableCell className="text-right py-2">
+            <div className="flex items-center justify-end gap-0">
+              <Button variant="ghost" size="icon" className="h-6 w-6 hover:bg-muted" onClick={() => onEdit(expense)}>
+                <Pencil className="h-3 w-3" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => onDelete(expense.id)}>
-                <Trash2 className="h-3.5 w-3.5 md:h-4 md:w-4" />
+              <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => onDelete(expense.id)}>
+                <Trash2 className="h-3 w-3" />
               </Button>
             </div>
           </TableCell>
