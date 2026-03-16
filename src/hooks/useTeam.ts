@@ -334,7 +334,7 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
 
     setTeamStats(stats);
     setIsLoadingStats(false);
-  }, [user, teamMembers, PAGE_SIZE]);
+  }, [user, teamMembers, PAGE_SIZE, dateRange]);
 
   // Create operator account (manager only)
   const createOperator = async (data: {
