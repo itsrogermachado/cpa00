@@ -403,10 +403,10 @@ export function TeamTab({ dateRange }: TeamTabProps) {
           <Card className="bg-card/50 backdrop-blur-sm">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <Receipt className="h-4 w-4 text-orange-500" />
+                <Receipt className="h-4 w-4 text-destructive" />
                 <span className="text-xs">Gastos</span>
               </div>
-              <p className="text-2xl font-bold text-orange-500">
+              <p className="text-2xl font-bold text-destructive">
                 {formatCurrency(teamTotals.totalExpenses)}
               </p>
             </CardContent>
@@ -516,7 +516,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
                           <TableCell className={cn("text-right font-medium", stat.total_profit >= 0 ? "text-success" : "text-destructive")}>
                             {formatCurrency(stat.total_profit)}
                           </TableCell>
-                          <TableCell className="text-right text-orange-500">
+                          <TableCell className="text-right text-destructive">
                             {formatCurrency(stat.total_expenses)}
                           </TableCell>
                           <TableCell className={cn("text-right font-bold", stat.net_profit >= 0 ? "text-success" : "text-destructive")}>
