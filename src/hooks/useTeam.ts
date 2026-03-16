@@ -47,7 +47,7 @@ export interface MyTeamInfo {
   }[];
 }
 
-export function useTeam() {
+export function useTeam(dateRange?: { start: Date; end: Date }) {
   const { user } = useAuth();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [myTeamInfo, setMyTeamInfo] = useState<MyTeamInfo | null>(null);
