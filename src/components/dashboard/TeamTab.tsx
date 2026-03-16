@@ -50,6 +50,8 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Handshake,
+  Target,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -357,7 +359,7 @@ export function TeamTab() {
 
       {/* Team Totals */}
       {teamMembers.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
           <Card className="bg-card/50 backdrop-blur-sm">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
@@ -388,11 +390,33 @@ export function TeamTab() {
           <Card className="bg-card/50 backdrop-blur-sm">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <TrendingUp className="h-4 w-4 text-green-500" />
+                <TrendingUp className="h-4 w-4 text-success" />
                 <span className="text-xs">Lucro Bruto</span>
               </div>
-              <p className={cn("text-2xl font-bold", teamTotals.totalProfit >= 0 ? "text-green-500" : "text-destructive")}>
+              <p className={cn("text-2xl font-bold", teamTotals.totalProfit >= 0 ? "text-success" : "text-destructive")}>
                 {formatCurrency(teamTotals.totalProfit)}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card/50 backdrop-blur-sm">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <Handshake className="h-4 w-4 text-blue-500" />
+                <span className="text-xs">Coop</span>
+              </div>
+              <p className={cn("text-2xl font-bold", teamTotals.coopProfit >= 0 ? "text-success" : "text-destructive")}>
+                {formatCurrency(teamTotals.coopProfit)}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card/50 backdrop-blur-sm">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <Target className="h-4 w-4 text-amber-500" />
+                <span className="text-xs">CPA</span>
+              </div>
+              <p className={cn("text-2xl font-bold", teamTotals.cpaProfit >= 0 ? "text-success" : "text-destructive")}>
+                {formatCurrency(teamTotals.cpaProfit)}
               </p>
             </CardContent>
           </Card>
@@ -448,6 +472,8 @@ export function TeamTab() {
                       <TableHead className="text-right">Operações</TableHead>
                       <TableHead className="text-right">Investido</TableHead>
                       <TableHead className="text-right">Lucro</TableHead>
+                      <TableHead className="text-right">Coop</TableHead>
+                      <TableHead className="text-right">CPA</TableHead>
                       <TableHead className="text-right">Gastos</TableHead>
                       <TableHead className="text-right">Líquido</TableHead>
                       <TableHead className="w-[80px]"></TableHead>
@@ -509,8 +535,14 @@ export function TeamTab() {
                           <TableCell className="text-right">
                             {formatCurrency(stat.total_invested)}
                           </TableCell>
-                          <TableCell className={cn("text-right font-medium", stat.total_profit >= 0 ? "text-green-500" : "text-destructive")}>
+                          <TableCell className={cn("text-right font-medium", stat.total_profit >= 0 ? "text-success" : "text-destructive")}>
                             {formatCurrency(stat.total_profit)}
+                          </TableCell>
+                          <TableCell className={cn("text-right font-medium", stat.coop_profit >= 0 ? "text-success" : "text-destructive")}>
+                            {formatCurrency(stat.coop_profit)}
+                          </TableCell>
+                          <TableCell className={cn("text-right font-medium", stat.cpa_profit >= 0 ? "text-success" : "text-destructive")}>
+                            {formatCurrency(stat.cpa_profit)}
                           </TableCell>
                           <TableCell className="text-right text-orange-500">
                             {formatCurrency(stat.total_expenses)}
