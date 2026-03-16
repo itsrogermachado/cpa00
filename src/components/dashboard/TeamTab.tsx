@@ -472,6 +472,8 @@ export function TeamTab() {
                       <TableHead className="text-right">Operações</TableHead>
                       <TableHead className="text-right">Investido</TableHead>
                       <TableHead className="text-right">Lucro</TableHead>
+                      <TableHead className="text-right">Coop</TableHead>
+                      <TableHead className="text-right">CPA</TableHead>
                       <TableHead className="text-right">Gastos</TableHead>
                       <TableHead className="text-right">Líquido</TableHead>
                       <TableHead className="w-[80px]"></TableHead>
