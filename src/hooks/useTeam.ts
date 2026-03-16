@@ -272,10 +272,13 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
       let cpaProfit = 0;
 
       while (true) {
-        const { data, error } = await supabase
+        let query = supabase
           .from('cooperation_changes')
           .select('delta, cooperation_id, cooperations(type)')
-          .eq('user_id', operatorId)
+          .eq('user_id', operatorId);
+        if (startStr) query = query.gte('created_at', localDayStart(startStr));
+        if (endStr) query = query.lte('created_at', localDayEnd(endStr));
+        const { data, error } = await query
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .range(from, from + PAGE_SIZE - 1);
