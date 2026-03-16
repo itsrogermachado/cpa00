@@ -28,8 +28,6 @@ export interface TeamOperatorStats {
   total_return: number;
   total_profit: number;
   total_expenses: number;
-  coop_profit: number;
-  cpa_profit: number;
   net_profit: number;
 }
 
@@ -302,8 +300,8 @@ export function useTeam() {
           fetchOperatorCoopTotals(member.operator_id),
         ]);
 
-        const totalProfit = opTotals.totalReturn - opTotals.totalInvested;
-        const netProfit = totalProfit - expTotals.totalExpenses + coopTotals.coopProfit + coopTotals.cpaProfit;
+        const totalProfit = (opTotals.totalReturn - opTotals.totalInvested) + coopTotals.coopProfit + coopTotals.cpaProfit;
+        const netProfit = totalProfit - expTotals.totalExpenses;
 
         return {
           operator_id: member.operator_id,
@@ -316,8 +314,6 @@ export function useTeam() {
           total_return: opTotals.totalReturn,
           total_profit: totalProfit,
           total_expenses: expTotals.totalExpenses,
-          coop_profit: coopTotals.coopProfit,
-          cpa_profit: coopTotals.cpaProfit,
           net_profit: netProfit,
         };
       })
@@ -469,8 +465,6 @@ export function useTeam() {
     totalReturn: teamStats.reduce((sum, s) => sum + s.total_return, 0),
     totalProfit: teamStats.reduce((sum, s) => sum + s.total_profit, 0),
     totalExpenses: teamStats.reduce((sum, s) => sum + s.total_expenses, 0),
-    coopProfit: teamStats.reduce((sum, s) => sum + s.coop_profit, 0),
-    cpaProfit: teamStats.reduce((sum, s) => sum + s.cpa_profit, 0),
     netProfit: teamStats.reduce((sum, s) => sum + s.net_profit, 0),
   };
 
