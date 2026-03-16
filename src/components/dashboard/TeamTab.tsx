@@ -413,7 +413,7 @@ export function TeamTab() {
                 <TrendingUp className="h-4 w-4 text-primary" />
                 <span className="text-xs">Lucro Líquido</span>
               </div>
-              <p className={cn("text-2xl font-bold", teamTotals.netProfit >= 0 ? "text-primary" : "text-destructive")}>
+              <p className={cn("text-2xl font-bold", teamTotals.netProfit >= 0 ? "text-success" : "text-destructive")}>
                 {formatCurrency(teamTotals.netProfit)}
               </p>
             </CardContent>
