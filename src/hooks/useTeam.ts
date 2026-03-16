@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
+import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { localDayStart, localDayEnd } from '@/lib/dateOnly';
 
 export interface TeamMember {
   id: string;
@@ -47,7 +49,7 @@ export interface MyTeamInfo {
   }[];
 }
 
-export function useTeam() {
+export function useTeam(dateRange?: { start: Date; end: Date }) {
   const { user } = useAuth();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [myTeamInfo, setMyTeamInfo] = useState<MyTeamInfo | null>(null);
@@ -194,6 +196,10 @@ export function useTeam() {
 
     setIsLoadingStats(true);
 
+    // Build date filter strings
+    const startStr = dateRange ? format(dateRange.start, 'yyyy-MM-dd') : undefined;
+    const endStr = dateRange ? format(dateRange.end, 'yyyy-MM-dd') : undefined;
+
     const fetchOperatorOperationTotals = async (operatorId: string) => {
       let from = 0;
       let totalOperations = 0;
@@ -201,10 +207,13 @@ export function useTeam() {
       let totalReturn = 0;
 
       while (true) {
-        const { data, error } = await supabase
+        let query = supabase
           .from('operations')
           .select('invested_amount, return_amount')
-          .eq('user_id', operatorId)
+          .eq('user_id', operatorId);
+        if (startStr) query = query.gte('operation_date', startStr);
+        if (endStr) query = query.lte('operation_date', endStr);
+        const { data, error } = await query
           .order('operation_date', { ascending: false })
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
@@ -232,10 +241,13 @@ export function useTeam() {
       let totalExpenses = 0;
 
       while (true) {
-        const { data, error } = await supabase
+        let query = supabase
           .from('expenses')
           .select('amount')
-          .eq('user_id', operatorId)
+          .eq('user_id', operatorId);
+        if (startStr) query = query.gte('expense_date', startStr);
+        if (endStr) query = query.lte('expense_date', endStr);
+        const { data, error } = await query
           .order('expense_date', { ascending: false })
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
@@ -262,10 +274,13 @@ export function useTeam() {
       let cpaProfit = 0;
 
       while (true) {
-        const { data, error } = await supabase
+        let query = supabase
           .from('cooperation_changes')
           .select('delta, cooperation_id, cooperations(type)')
-          .eq('user_id', operatorId)
+          .eq('user_id', operatorId);
+        if (startStr) query = query.gte('created_at', localDayStart(startStr));
+        if (endStr) query = query.lte('created_at', localDayEnd(endStr));
+        const { data, error } = await query
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
           .range(from, from + PAGE_SIZE - 1);
@@ -321,7 +336,7 @@ export function useTeam() {
 
     setTeamStats(stats);
     setIsLoadingStats(false);
-  }, [user, teamMembers, PAGE_SIZE]);
+  }, [user, teamMembers, PAGE_SIZE, dateRange]);
 
   // Create operator account (manager only)
   const createOperator = async (data: {

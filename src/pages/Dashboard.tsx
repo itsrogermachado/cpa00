@@ -630,7 +630,7 @@ export default function Dashboard() {
             {currentTab === 'team' && (
               <Suspense fallback={<TabLoader />}>
                 <div className="animate-fade-in">
-                  <TeamTab />
+                  <TeamTab dateRange={dateRange} />
                 </div>
               </Suspense>
             )}
