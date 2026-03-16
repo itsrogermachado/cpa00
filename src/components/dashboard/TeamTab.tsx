@@ -53,7 +53,11 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function TeamTab() {
+interface TeamTabProps {
+  dateRange?: { start: Date; end: Date };
+}
+
+export function TeamTab({ dateRange }: TeamTabProps) {
   const {
     teamMembers,
     myTeamInfo,
@@ -67,7 +71,7 @@ export function TeamTab() {
     updateNickname,
     updateTeamName,
     refetch,
-  } = useTeam();
+  } = useTeam(dateRange);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [newOperator, setNewOperator] = useState({
