@@ -28,8 +28,6 @@ export interface TeamOperatorStats {
   total_return: number;
   total_profit: number;
   total_expenses: number;
-  coop_profit: number;
-  cpa_profit: number;
   net_profit: number;
 }
 
