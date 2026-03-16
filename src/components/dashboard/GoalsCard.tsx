@@ -189,7 +189,7 @@ export function GoalsCard({
           </span>
           <span className={cn(
             "font-medium",
-            isCompleted ? "text-success" : percentage > 50 ? "text-gold" : "text-muted-foreground"
+            isCompleted ? "text-success" : percentage > 50 ? "text-success" : "text-success/70"
           )}>
             {Math.round(percentage)}%
           </span>

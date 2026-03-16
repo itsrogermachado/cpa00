@@ -115,7 +115,7 @@ export function WelcomeCard({
             <span className="text-xs text-muted-foreground font-display">Meta diária</span>
             <span className={cn(
               "text-xs font-bold font-display",
-              dailyGoalProgress >= 100 ? "text-success" : "text-gold"
+              dailyGoalProgress >= 100 ? "text-success" : "text-success"
             )}>
               {Math.round(dailyGoalProgress)}%
             </span>
@@ -124,9 +124,9 @@ export function WelcomeCard({
             <div
               className={cn(
                 "h-full rounded-full transition-all duration-700",
-                dailyGoalProgress >= 100
-                  ? "bg-gradient-to-r from-gold to-gold/70 shadow-[0_0_10px_hsl(var(--gold))]"
-                  : "bg-gradient-to-r from-gold to-gold/70"
+              dailyGoalProgress >= 100
+                   ? "bg-gradient-to-r from-success to-success/70 shadow-[0_0_10px_hsl(var(--success))]"
+                   : "bg-gradient-to-r from-success to-success/70"
               )}
               style={{ width: `${Math.min(dailyGoalProgress, 100)}%` }}
             />
