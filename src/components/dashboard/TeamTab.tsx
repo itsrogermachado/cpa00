@@ -516,7 +516,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
                           <TableCell className={cn("text-right font-medium", stat.total_profit >= 0 ? "text-success" : "text-destructive")}>
                             {formatCurrency(stat.total_profit)}
                           </TableCell>
-                          <TableCell className="text-right text-orange-500">
+                          <TableCell className="text-right text-destructive">
                             {formatCurrency(stat.total_expenses)}
                           </TableCell>
                           <TableCell className={cn("text-right font-bold", stat.net_profit >= 0 ? "text-success" : "text-destructive")}>
