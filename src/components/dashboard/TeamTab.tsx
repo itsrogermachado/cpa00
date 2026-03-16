@@ -406,7 +406,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
                 <Receipt className="h-4 w-4 text-destructive" />
                 <span className="text-xs">Gastos</span>
               </div>
-              <p className="text-2xl font-bold text-orange-500">
+              <p className="text-2xl font-bold text-destructive">
                 {formatCurrency(teamTotals.totalExpenses)}
               </p>
             </CardContent>
