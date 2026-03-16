@@ -469,6 +469,8 @@ export function useTeam() {
     totalReturn: teamStats.reduce((sum, s) => sum + s.total_return, 0),
     totalProfit: teamStats.reduce((sum, s) => sum + s.total_profit, 0),
     totalExpenses: teamStats.reduce((sum, s) => sum + s.total_expenses, 0),
+    coopProfit: teamStats.reduce((sum, s) => sum + s.coop_profit, 0),
+    cpaProfit: teamStats.reduce((sum, s) => sum + s.cpa_profit, 0),
     netProfit: teamStats.reduce((sum, s) => sum + s.net_profit, 0),
   };
 
