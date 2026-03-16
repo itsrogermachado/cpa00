@@ -194,6 +194,10 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
 
     setIsLoadingStats(true);
 
+    // Build date filter strings
+    const startStr = dateRange ? format(dateRange.start, 'yyyy-MM-dd') : undefined;
+    const endStr = dateRange ? format(dateRange.end, 'yyyy-MM-dd') : undefined;
+
     const fetchOperatorOperationTotals = async (operatorId: string) => {
       let from = 0;
       let totalOperations = 0;
@@ -201,10 +205,13 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
       let totalReturn = 0;
 
       while (true) {
-        const { data, error } = await supabase
+        let query = supabase
           .from('operations')
           .select('invested_amount, return_amount')
-          .eq('user_id', operatorId)
+          .eq('user_id', operatorId);
+        if (startStr) query = query.gte('operation_date', startStr);
+        if (endStr) query = query.lte('operation_date', endStr);
+        const { data, error } = await query
           .order('operation_date', { ascending: false })
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
