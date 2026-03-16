@@ -535,8 +535,14 @@ export function TeamTab() {
                           <TableCell className="text-right">
                             {formatCurrency(stat.total_invested)}
                           </TableCell>
-                          <TableCell className={cn("text-right font-medium", stat.total_profit >= 0 ? "text-green-500" : "text-destructive")}>
+                          <TableCell className={cn("text-right font-medium", stat.total_profit >= 0 ? "text-success" : "text-destructive")}>
                             {formatCurrency(stat.total_profit)}
+                          </TableCell>
+                          <TableCell className={cn("text-right font-medium", stat.coop_profit >= 0 ? "text-success" : "text-destructive")}>
+                            {formatCurrency(stat.coop_profit)}
+                          </TableCell>
+                          <TableCell className={cn("text-right font-medium", stat.cpa_profit >= 0 ? "text-success" : "text-destructive")}>
+                            {formatCurrency(stat.cpa_profit)}
                           </TableCell>
                           <TableCell className="text-right text-orange-500">
                             {formatCurrency(stat.total_expenses)}
