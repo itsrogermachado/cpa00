@@ -50,8 +50,6 @@ import {
   Crown,
   Eye,
   EyeOff,
-  Handshake,
-  Target,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
