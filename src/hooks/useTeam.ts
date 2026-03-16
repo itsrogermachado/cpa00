@@ -239,10 +239,13 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
       let totalExpenses = 0;
 
       while (true) {
-        const { data, error } = await supabase
+        let query = supabase
           .from('expenses')
           .select('amount')
-          .eq('user_id', operatorId)
+          .eq('user_id', operatorId);
+        if (startStr) query = query.gte('expense_date', startStr);
+        if (endStr) query = query.lte('expense_date', endStr);
+        const { data, error } = await query
           .order('expense_date', { ascending: false })
           .order('created_at', { ascending: false })
           .order('id', { ascending: false })
