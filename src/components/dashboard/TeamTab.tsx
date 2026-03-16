@@ -403,7 +403,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
           <Card className="bg-card/50 backdrop-blur-sm">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <Receipt className="h-4 w-4 text-orange-500" />
+                <Receipt className="h-4 w-4 text-destructive" />
                 <span className="text-xs">Gastos</span>
               </div>
               <p className="text-2xl font-bold text-orange-500">
