@@ -450,8 +450,6 @@ export function TeamTab() {
                       <TableHead className="text-right">Operações</TableHead>
                       <TableHead className="text-right">Investido</TableHead>
                       <TableHead className="text-right">Lucro</TableHead>
-                      <TableHead className="text-right">Coop</TableHead>
-                      <TableHead className="text-right">CPA</TableHead>
                       <TableHead className="text-right">Gastos</TableHead>
                       <TableHead className="text-right">Líquido</TableHead>
                       <TableHead className="w-[80px]"></TableHead>
@@ -515,12 +513,6 @@ export function TeamTab() {
                           </TableCell>
                           <TableCell className={cn("text-right font-medium", stat.total_profit >= 0 ? "text-success" : "text-destructive")}>
                             {formatCurrency(stat.total_profit)}
-                          </TableCell>
-                          <TableCell className={cn("text-right font-medium", stat.coop_profit >= 0 ? "text-success" : "text-destructive")}>
-                            {formatCurrency(stat.coop_profit)}
-                          </TableCell>
-                          <TableCell className={cn("text-right font-medium", stat.cpa_profit >= 0 ? "text-success" : "text-destructive")}>
-                            {formatCurrency(stat.cpa_profit)}
                           </TableCell>
                           <TableCell className="text-right text-orange-500">
                             {formatCurrency(stat.total_expenses)}
