@@ -100,8 +100,8 @@ export function DailyStatsCard({
                   className={cn(
                     "h-full rounded-full transition-all duration-700 ease-out",
                     goalProgress >= 100 
-                      ? "bg-gradient-to-r from-success to-success/80 shadow-[0_0_12px_hsl(var(--dash-glow-success))]" 
-                      : "bg-gradient-to-r from-primary to-primary/80"
+                       ? "bg-gradient-to-r from-success to-success/80 shadow-[0_0_12px_hsl(var(--dash-glow-success))]" 
+                       : "bg-gradient-to-r from-success to-success/80"
                   )}
                   style={{ width: `${goalProgress}%` }}
                 />

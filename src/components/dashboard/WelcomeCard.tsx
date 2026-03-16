@@ -115,7 +115,7 @@ export function WelcomeCard({
             <span className="text-xs text-muted-foreground font-display">Meta diária</span>
             <span className={cn(
               "text-xs font-bold font-display",
-              dailyGoalProgress >= 100 ? "text-success" : "text-gold"
+              dailyGoalProgress >= 100 ? "text-success" : "text-success"
             )}>
               {Math.round(dailyGoalProgress)}%
             </span>
