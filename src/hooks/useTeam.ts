@@ -300,8 +300,8 @@ export function useTeam() {
           fetchOperatorCoopTotals(member.operator_id),
         ]);
 
-        const totalProfit = opTotals.totalReturn - opTotals.totalInvested;
-        const netProfit = totalProfit - expTotals.totalExpenses + coopTotals.coopProfit + coopTotals.cpaProfit;
+        const totalProfit = (opTotals.totalReturn - opTotals.totalInvested) + coopTotals.coopProfit + coopTotals.cpaProfit;
+        const netProfit = totalProfit - expTotals.totalExpenses;
 
         return {
           operator_id: member.operator_id,
@@ -314,8 +314,6 @@ export function useTeam() {
           total_return: opTotals.totalReturn,
           total_profit: totalProfit,
           total_expenses: expTotals.totalExpenses,
-          coop_profit: coopTotals.coopProfit,
-          cpa_profit: coopTotals.cpaProfit,
           net_profit: netProfit,
         };
       })
