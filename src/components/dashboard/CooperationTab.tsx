@@ -197,7 +197,10 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ predicate: (query) => (query.queryKey[0] as string) === 'cooperations-total' });
+      queryClient.invalidateQueries({ predicate: (query) => {
+        const key = query.queryKey[0] as string;
+        return key === 'cooperations-total' || key === 'cooperations-changes-typed' || key === 'cooperations-active-deposits';
+      }});
       toast({ title: editingId ? 'Registro atualizado!' : 'Registro salvo com sucesso!' });
       resetEditor();
     },
@@ -215,7 +218,10 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ predicate: (query) => (query.queryKey[0] as string) === 'cooperations-total' });
+      queryClient.invalidateQueries({ predicate: (query) => {
+        const key = query.queryKey[0] as string;
+        return key === 'cooperations-total' || key === 'cooperations-changes-typed' || key === 'cooperations-active-deposits';
+      }});
       toast({ title: 'Registro excluído' });
     },
   });
