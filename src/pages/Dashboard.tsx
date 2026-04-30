@@ -78,8 +78,23 @@ export default function Dashboard() {
   }, [allTimeOperations]);
   const { profile } = useProfile();
   const { expenses, effectiveExpenses, upcomingExpenses, categories, isLoading: expLoading, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses(dateRange);
+  const { expenses: allTimeExpenses } = useExpenses();
   const { goals, createGoal, updateGoal, deleteGoal } = useGoals();
   const { expenses: opExpenses, total: opTotal, isLoading: opExpLoading, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(dateRange);
+
+  // Fetch ALL cooperation changes for the heatmap
+  const { data: allTimeCoopChanges = [] } = useQuery({
+    queryKey: ['cooperations-changes-all', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('cooperation_changes')
+        .select('delta, created_at')
+        .eq('user_id', user!.id);
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!user,
+  });
 
   // Fetch cooperation changes with type info, filtered by date range
   const { data: coopChangesWithType = [] } = useQuery({
