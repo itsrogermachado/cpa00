@@ -35,6 +35,8 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [] }: 
   // Group profit by date
   const profitByDate = useMemo(() => {
     const map: Record<string, { profit: number; ops: number; invested: number }> = {};
+    
+    // 1. Regular operations
     operations.forEach((op) => {
       const d = op.operation_date;
       if (!map[d]) map[d] = { profit: 0, ops: 0, invested: 0 };
@@ -42,8 +44,27 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [] }: 
       map[d].ops += 1;
       map[d].invested += Number(op.invested_amount);
     });
+
+    // 2. Cooperation changes (Coop + CPA)
+    coopChanges.forEach((change) => {
+      const d = format(new Date(change.created_at), 'yyyy-MM-dd');
+      if (!map[d]) map[d] = { profit: 0, ops: 0, invested: 0 };
+      map[d].profit += Number(change.delta);
+      // We count a coop change as an "operation" in the heatmap summary
+      map[d].ops += 1;
+    });
+
+    // 3. Expenses
+    expenses.forEach((exp) => {
+      const d = exp.expense_date;
+      if (!map[d]) map[d] = { profit: 0, ops: 0, invested: 0 };
+      map[d].profit -= Number(exp.amount);
+      // Expenses are also counted as an "operation" or activity
+      map[d].ops += 1;
+    });
+
     return map;
-  }, [operations]);
+  }, [operations, coopChanges, expenses]);
 
   // Calendar grid
   const calendarDays = useMemo(() => {
