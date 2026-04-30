@@ -524,7 +524,11 @@ export default function Dashboard() {
 
                 {/* Main content: Heatmap + ProfitByMethod + Goals/Expenses */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-                  <ResultsHeatmap operations={allTimeOperations} />
+                  <ResultsHeatmap 
+                    operations={allTimeOperations} 
+                    coopChanges={allTimeCoopChanges}
+                    expenses={allTimeExpenses}
+                  />
                   <ProfitByMethodCard operations={operations} methods={methods} coopChanges={coopChangesWithType} />
                   <div className="space-y-2 lg:col-span-2 xl:col-span-1">
                     <GoalsCard
