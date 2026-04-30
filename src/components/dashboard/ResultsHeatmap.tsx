@@ -15,14 +15,17 @@ import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Operation } from '@/hooks/useOperations';
+import { Expense } from '@/hooks/useExpenses';
 
 interface ResultsHeatmapProps {
   operations: Operation[];
+  coopChanges?: Array<{ delta: number; created_at: string }>;
+  expenses?: Expense[];
 }
 
 const weekDays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-export function ResultsHeatmap({ operations }: ResultsHeatmapProps) {
+export function ResultsHeatmap({ operations, coopChanges = [], expenses = [] }: ResultsHeatmapProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
