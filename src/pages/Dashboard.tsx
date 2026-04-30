@@ -78,8 +78,23 @@ export default function Dashboard() {
   }, [allTimeOperations]);
   const { profile } = useProfile();
   const { expenses, effectiveExpenses, upcomingExpenses, categories, isLoading: expLoading, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses(dateRange);
+  const { expenses: allTimeExpenses } = useExpenses();
   const { goals, createGoal, updateGoal, deleteGoal } = useGoals();
   const { expenses: opExpenses, total: opTotal, isLoading: opExpLoading, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(dateRange);
+
+  // Fetch ALL cooperation changes for the heatmap
+  const { data: allTimeCoopChanges = [] } = useQuery({
+    queryKey: ['cooperations-changes-all', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('cooperation_changes')
+        .select('delta, created_at')
+        .eq('user_id', user!.id);
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!user,
+  });
 
   // Fetch cooperation changes with type info, filtered by date range
   const { data: coopChangesWithType = [] } = useQuery({
@@ -509,7 +524,11 @@ export default function Dashboard() {
 
                 {/* Main content: Heatmap + ProfitByMethod + Goals/Expenses */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
-                  <ResultsHeatmap operations={allTimeOperations} />
+                  <ResultsHeatmap 
+                    operations={allTimeOperations} 
+                    coopChanges={allTimeCoopChanges}
+                    expenses={allTimeExpenses}
+                  />
                   <ProfitByMethodCard operations={operations} methods={methods} coopChanges={coopChangesWithType} />
                   <div className="space-y-2 lg:col-span-2 xl:col-span-1">
                     <GoalsCard

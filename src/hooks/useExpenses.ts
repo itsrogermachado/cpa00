@@ -221,6 +221,42 @@ export function useExpenses(dateRange?: { start: Date; end: Date }, userId?: str
     }
   }, [user, dateRange, userId, isAdmin, showAll, authLoading]);
 
+  useEffect(() => {
+    if (!user || (showAll && authLoading)) return;
+
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const scheduleRefetch = (changedUserId?: string) => {
+      if (showAll && isAdmin) {
+        // admin-global: always refresh
+      } else if (userId && isAdmin) {
+        if (changedUserId && changedUserId !== userId) return;
+      } else if (changedUserId && changedUserId !== user.id) {
+        return;
+      }
+
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        fetchExpenses();
+        fetchUpcomingExpenses();
+      }, 250);
+    };
+
+    const channel = supabase
+      .channel(`expenses-realtime:${showAll && isAdmin ? 'all' : userId ?? user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, (payload) => {
+        const newUserId = (payload.new as { user_id?: string } | null)?.user_id;
+        const oldUserId = (payload.old as { user_id?: string } | null)?.user_id;
+        scheduleRefetch(newUserId ?? oldUserId);
+      })
+      .subscribe();
+
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      supabase.removeChannel(channel);
+    };
+  }, [user, isAdmin, showAll, userId, authLoading]);
+
   // Filter only effective expenses (date <= today) for calculations
   const effectiveExpenses = useMemo(() => 
     expenses.filter(isExpenseEffective), 
