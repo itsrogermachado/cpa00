@@ -84,6 +84,33 @@ export default function Profile() {
     }
   };
 
+  const handleTestNotification = async () => {
+    try {
+      // Create a temporary notification locally to test permission and visual
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.ready;
+        registration.showNotification("Teste de Notificação - 00 CPA", {
+          body: "Se você está vendo isso, as notificações visuais estão funcionando corretamente! 🚀",
+          icon: "/pwa-192x192.png",
+          badge: "/favicon.ico",
+          tag: "test-notification",
+          data: { url: "/dashboard" }
+        });
+        
+        toast({
+          title: "Teste enviado!",
+          description: "Verifique a central de notificações do seu aparelho.",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Erro no teste",
+        description: "Não foi possível disparar o alerta visual.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const getInitials = () => {
     if (profile?.full_name) {
       return profile.full_name
@@ -282,6 +309,18 @@ export default function Profile() {
                     <Smartphone className="h-4 w-4" />
                   )}
                   Ativar no Celular
+                </Button>
+              )}
+
+              {pushStatus === 'subscribed' && (
+                <Button 
+                  size="sm" 
+                  variant="outline"
+                  onClick={handleTestNotification}
+                  className="gap-2 border-success/30 hover:bg-success/10 text-success"
+                >
+                  <Bell className="h-4 w-4" />
+                  Testar Alerta
                 </Button>
               )}
             </div>
