@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7"
+import webpush from "https://esm.sh/web-push@3.6.7"
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -67,22 +68,42 @@ serve(async (req) => {
     const profit = Number(record.return_amount) - Number(record.invested_amount)
     const profitFormatted = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(profit)
 
-    // 4. Prepare the notification
-    const notificationPayload = {
+    // 4. Configure Web Push
+    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
+    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
+    
+    webpush.setVapidDetails(
+      'mailto:admin@00cpa.com',
+      vapidPublicKey,
+      vapidPrivateKey
+    )
+
+    const notificationPayload = JSON.stringify({
       title: '🚀 Nova Operação Registrada!',
       body: `${operatorName} acabou de registrar uma operação com lucro de ${profitFormatted}.`,
       icon: '/pwa-192x192.png',
+      badge: '/favicon.ico',
       data: {
         url: '/dashboard'
       }
-    }
+    })
 
-    // NOTE: In a real production environment with VAPID, we would use a library like 'web-push'
-    // Since we are in a serverless Deno environment, we'll need to sign the request.
-    // For this implementation, I'll log the attempt. 
-    // To fully work, the user would need to provide VAPID keys.
+    // 5. Send notifications to all devices
+    const pushPromises = subscriptions.map(sub => {
+      const pushSubscription = {
+        endpoint: sub.endpoint,
+        keys: {
+          auth: sub.auth_key,
+          p256dh: sub.p256dh_key
+        }
+      }
+      return webpush.sendNotification(pushSubscription, notificationPayload)
+        .catch(err => console.error(`Error sending to device ${sub.id}:`, err))
+    })
+
+    await Promise.all(pushPromises)
     
-    console.log(`Sending notification to ${subscriptions.length} devices for admins: ${adminIds.join(', ')}`)
+    console.log(`Sent notifications to ${subscriptions.length} devices for admins: ${adminIds.join(', ')}`)
     
     return new Response(JSON.stringify({ 
       message: `Notification triggered for ${subscriptions.length} devices`,
