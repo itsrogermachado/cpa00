@@ -655,6 +655,14 @@ export default function Dashboard() {
               </Suspense>
             )}
 
+            {currentTab === 'install' && (
+              <Suspense fallback={<TabLoader />}>
+                <div className="animate-fade-in">
+                  <InstallAppTab />
+                </div>
+              </Suspense>
+            )}
+
             {isAdmin && currentTab === 'global' && (
               <Suspense fallback={<TabLoader />}>
                 <div className="animate-fade-in">
