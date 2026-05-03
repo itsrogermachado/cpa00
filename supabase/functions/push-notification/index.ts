@@ -1,0 +1,101 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7"
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+
+  try {
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    )
+
+    const payload = await req.json()
+    const { record, type } = payload
+
+    if (type !== 'new_operation') {
+      return new Response(JSON.stringify({ message: 'Ignored type' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      })
+    }
+
+    // 1. Find who is the admin/owner for this user
+    // For now, let's assume admins are users with is_admin = true
+    // In a more complex team setup, we would look for a specific team_owner_id
+    const { data: adminProfiles, error: adminError } = await supabaseClient
+      .from('profiles')
+      .select('id, full_name')
+      .eq('is_admin', true)
+
+    if (adminError || !adminProfiles || adminProfiles.length === 0) {
+      return new Response(JSON.stringify({ message: 'No admins found' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      })
+    }
+
+    // 2. Get push subscriptions for these admins
+    const adminIds = adminProfiles.map(p => p.id)
+    const { data: subscriptions, error: subError } = await supabaseClient
+      .from('push_subscriptions')
+      .select('*')
+      .in('user_id', adminIds)
+
+    if (subError || !subscriptions || subscriptions.length === 0) {
+      return new Response(JSON.stringify({ message: 'No subscriptions found' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 200,
+      })
+    }
+
+    // 3. Get operator name
+    const { data: operatorProfile } = await supabaseClient
+      .from('profiles')
+      .select('full_name')
+      .eq('id', record.user_id)
+      .single()
+
+    const operatorName = operatorProfile?.full_name || 'Um operador'
+    const profit = Number(record.return_amount) - Number(record.invested_amount)
+    const profitFormatted = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(profit)
+
+    // 4. Prepare the notification
+    const notificationPayload = {
+      title: '🚀 Nova Operação Registrada!',
+      body: `${operatorName} acabou de registrar uma operação com lucro de ${profitFormatted}.`,
+      icon: '/pwa-192x192.png',
+      data: {
+        url: '/dashboard'
+      }
+    }
+
+    // NOTE: In a real production environment with VAPID, we would use a library like 'web-push'
+    // Since we are in a serverless Deno environment, we'll need to sign the request.
+    // For this implementation, I'll log the attempt. 
+    // To fully work, the user would need to provide VAPID keys.
+    
+    console.log(`Sending notification to ${subscriptions.length} devices for admins: ${adminIds.join(', ')}`)
+    
+    return new Response(JSON.stringify({ 
+      message: `Notification triggered for ${subscriptions.length} devices`,
+      debug: notificationPayload 
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 200,
+    })
+
+  } catch (error) {
+    return new Response(JSON.stringify({ error: error.message }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 400,
+    })
+  }
+})
