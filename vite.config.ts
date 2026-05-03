@@ -40,6 +40,10 @@ export default defineConfig(({ mode }) => ({
           },
         ],
       },
+      devOptions: {
+        enabled: true,
+        type: 'module',
+      },
       manifest: {
         name: "00 CPA - Dashboard Financeiro",
         short_name: "00 CPA",

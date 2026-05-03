@@ -26,7 +26,14 @@ export async function subscribeUserToPush() {
     // Check if permission is already granted
     let permission = Notification.permission;
     if (permission !== 'granted') {
-      permission = await Notification.requestPermission();
+      try {
+        permission = await Notification.requestPermission();
+      } catch (e) {
+        // Fallback for older browsers
+        permission = await new Promise((resolve) => {
+          Notification.requestPermission(resolve);
+        });
+      }
     }
 
     if (permission !== 'granted') {
