@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Camera, Trash2, User, Loader2, Bell, BellOff, Smartphone } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
