@@ -43,6 +43,7 @@ const AdminGlobalTab = lazy(() => import('@/components/dashboard/AdminGlobalTab'
 const SurebetCalculator = lazy(() => import('@/components/dashboard/SurebetCalculator').then(m => ({ default: m.SurebetCalculator })));
 const TeamTab = lazy(() => import('@/components/dashboard/TeamTab').then(m => ({ default: m.TeamTab })));
 const CooperationTab = lazy(() => import('@/components/dashboard/CooperationTab').then(m => ({ default: m.CooperationTab })));
+const InstallAppTab = lazy(() => import('@/components/dashboard/InstallAppTab').then(m => ({ default: m.InstallAppTab })));
 
 import { TrendingUp, TrendingDown, Wallet, Briefcase } from 'lucide-react';
 
@@ -650,6 +651,14 @@ export default function Dashboard() {
               <Suspense fallback={<TabLoader />}>
                 <div className="animate-fade-in">
                   <TeamTab dateRange={dateRange} />
+                </div>
+              </Suspense>
+            )}
+
+            {currentTab === 'install' && (
+              <Suspense fallback={<TabLoader />}>
+                <div className="animate-fade-in">
+                  <InstallAppTab />
                 </div>
               </Suspense>
             )}

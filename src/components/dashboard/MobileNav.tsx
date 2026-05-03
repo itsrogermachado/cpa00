@@ -20,6 +20,7 @@ import {
   LayoutDashboard,
   LogOut,
   UserCircle,
+  Smartphone,
 } from 'lucide-react';
 import logo from '@/assets/logo-00cpa.png';
 import { cn } from '@/lib/utils';
@@ -71,6 +72,7 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
     { id: 'comparison', label: 'Comparativo', icon: <Scale className="h-5 w-5" /> },
     { id: 'surebet', label: 'Surebet', icon: <Calculator className="h-5 w-5" /> },
     { id: 'team', label: 'Meu Time', icon: <Users className="h-5 w-5" /> },
+    { id: 'install', label: 'Instalar App', icon: <Smartphone className="h-5 w-5" /> },
   ];
 
   const adminItems: NavItem[] = [
