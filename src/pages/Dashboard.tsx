@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
+import { useState, useMemo, useEffect, lazy, Suspense, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { startOfMonth, endOfMonth, startOfWeek, format } from 'date-fns';
@@ -9,6 +9,7 @@ import { useOperations, Operation } from '@/hooks/useOperations';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useOperationalExpenses, OperationalExpense } from '@/hooks/useOperationalExpenses';
 import { useGoals } from '@/hooks/useGoals';
+import { useTeamRealtime } from '@/hooks/useTeamRealtime';
 
 import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/hooks/use-toast';
@@ -61,6 +62,13 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   
   const [currentTab, setCurrentTab] = useState('overview');
+  
+  // Real-time team notifications for managers
+  useTeamRealtime(useCallback(() => {
+    // When a team member updates something, we might want to refresh some global data
+    // but the most important part is the toast notification handled inside the hook.
+    queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+  }, [queryClient]));
   const [operationsSubTab, setOperationsSubTab] = useState<'apostas' | 'coop'>('apostas');
   const [dateRange, setDateRange] = useState({
     start: startOfMonth(new Date()),

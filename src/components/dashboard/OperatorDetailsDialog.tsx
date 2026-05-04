@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useState, useMemo, useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useOperations } from '@/hooks/useOperations';
 import {
@@ -50,6 +50,36 @@ export function OperatorDetailsDialog({
   dateRange,
 }: OperatorDetailsDialogProps) {
   const [activeTab, setActiveTab] = useState('operations');
+  const queryClient = useQueryClient();
+
+  // Real-time updates for coop/cpa data
+  useEffect(() => {
+    if (!operatorId || !open) return;
+
+    const channel = supabase
+      .channel(`operator-details-${operatorId}`)
+      .on('postgres_changes', { 
+        event: '*', 
+        schema: 'public', 
+        table: 'cooperations', 
+        filter: `user_id=eq.${operatorId}` 
+      }, () => {
+        queryClient.invalidateQueries({ queryKey: ['operator-cooperations', operatorId] });
+      })
+      .on('postgres_changes', { 
+        event: '*', 
+        schema: 'public', 
+        table: 'cooperation_changes', 
+        filter: `user_id=eq.${operatorId}` 
+      }, () => {
+        queryClient.invalidateQueries({ queryKey: ['operator-cooperation-changes', operatorId] });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [operatorId, open, queryClient]);
 
   const { operations, isLoading: opsLoading } = useOperations(dateRange, operatorId || undefined);
 

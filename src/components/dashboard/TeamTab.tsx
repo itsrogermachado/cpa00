@@ -242,6 +242,10 @@ export function TeamTab({ dateRange }: TeamTabProps) {
             <h2 className="text-2xl font-bold flex items-center gap-2">
               <Users className="h-6 w-6" />
               {teamName}
+              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] text-success font-medium animate-pulse ml-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-success" />
+                Realtime
+              </div>
               <Button
                 size="icon"
                 variant="ghost"
