@@ -29,12 +29,14 @@ serve(async (req) => {
     }
 
     // 1. Target the specific manager (team owner)
-    const { manager_id } = payload
+    const { manager_id, type: payloadType } = payload
+    console.log(`Notification request: type=${payloadType}, manager_id=${manager_id}, operator_id=${record.user_id}`);
 
     if (!manager_id) {
+      console.error('No manager_id provided in payload');
       return new Response(JSON.stringify({ message: 'No manager_id provided' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
+        status: 400,
       })
     }
 
