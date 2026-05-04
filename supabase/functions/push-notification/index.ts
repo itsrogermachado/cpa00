@@ -80,11 +80,19 @@ serve(async (req) => {
     // 4. Configure Web Push
     const vapidPublicKey = (Deno.env.get('VAPID_PUBLIC_KEY') ?? '')
       .trim()
+      .replace(/^VAPID_PUBLIC_KEY\s*=\s*/i, '') // Remove key name if present
+      .replace(/^"|"$/g, '')
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
-    const vapidPrivateKey = (Deno.env.get('VAPID_PRIVATE_KEY') ?? '').trim();
     
+    const vapidPrivateKey = (Deno.env.get('VAPID_PRIVATE_KEY') ?? '')
+      .trim()
+      .replace(/^VAPID_PRIVATE_KEY\s*=\s*/i, '') // Remove key name if present
+      .replace(/^"|"$/g, '');
+
+    // Keys are cleaned above to handle potential copy-paste issues with VAPID_PUBLIC_KEY= or quotes
+
     try {
       webpush.setVapidDetails(
         'mailto:admin@00cpa.com',
