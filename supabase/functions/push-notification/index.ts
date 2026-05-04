@@ -76,14 +76,22 @@ serve(async (req) => {
     }
 
     // 4. Configure Web Push
-    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
-    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
+    const vapidPublicKey = (Deno.env.get('VAPID_PUBLIC_KEY') ?? '').trim().replace(/=+$/, '');
+    const vapidPrivateKey = (Deno.env.get('VAPID_PRIVATE_KEY') ?? '').trim();
     
-    webpush.setVapidDetails(
-      'mailto:admin@00cpa.com',
-      vapidPublicKey,
-      vapidPrivateKey
-    )
+    try {
+      webpush.setVapidDetails(
+        'mailto:admin@00cpa.com',
+        vapidPublicKey,
+        vapidPrivateKey
+      )
+    } catch (vapidError) {
+      console.error('VAPID Config Error:', vapidError);
+      return new Response(JSON.stringify({ error: `VAPID configuration failed: ${vapidError.message}` }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      })
+    }
 
     const notificationPayload = JSON.stringify({
       title,
