@@ -101,7 +101,7 @@ export function DashboardHeader({
     // Força o recarregamento do servidor ignorando cache local
     window.location.href = window.location.href.split('#')[0].split('?')[0] + '?v=' + Date.now();
   };
-  
+  return (
     <header className="relative border-b border-border/20 px-3 sm:px-4 md:px-6 h-[65px] flex items-center overflow-hidden bg-background/80 backdrop-blur-xl">
       {/* Top highlight */}
       <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/15 to-transparent" />
