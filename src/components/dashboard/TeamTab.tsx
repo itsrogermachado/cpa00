@@ -605,6 +605,14 @@ export function TeamTab({ dateRange }: TeamTabProps) {
           </CardContent>
         </Card>
       )}
+
+      <OperatorDetailsDialog
+        open={detailsDialogOpen}
+        onOpenChange={setDetailsDialogOpen}
+        operatorId={selectedOperatorId}
+        operatorName={selectedOperatorName}
+        dateRange={dateRange}
+      />
     </div>
   );
 }
