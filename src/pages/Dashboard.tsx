@@ -62,6 +62,14 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   
   const [currentTab, setCurrentTab] = useState('overview');
+  const queryClient = useQueryClient();
+  
+  // Real-time team notifications for managers
+  useTeamRealtime(useCallback(() => {
+    // When a team member updates something, we might want to refresh some global data
+    // but the most important part is the toast notification handled inside the hook.
+    queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+  }, [queryClient]));
   const [operationsSubTab, setOperationsSubTab] = useState<'apostas' | 'coop'>('apostas');
   const [dateRange, setDateRange] = useState({
     start: startOfMonth(new Date()),
