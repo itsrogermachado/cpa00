@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { RefreshCw, Sparkles, ShieldAlert } from "lucide-react";
 
-const CURRENT_VERSION = "1.0.1";
+const CURRENT_VERSION = "1.0.2";
 
 export function UpdatePrompt() {
   const [showUpdate, setShowUpdate] = useState(false);
@@ -41,15 +41,24 @@ export function UpdatePrompt() {
     checkVersion();
 
     // Verifica a cada 30 segundos (navegador comum)
-    const interval = setInterval(checkVersion, 30000);
+    const interval = setInterval(checkVersion, 15000);
 
     // Verifica quando o usuário volta para a aba
-    const handleFocus = () => checkVersion();
+    const handleFocus = () => {
+      console.log("App focado, verificando versão...");
+      checkVersion();
+    };
     window.addEventListener('focus', handleFocus);
+    window.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkVersion();
+      }
+    });
 
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('visibilitychange', checkVersion);
     };
   }, [isChecking]);
 
