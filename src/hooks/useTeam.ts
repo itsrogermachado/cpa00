@@ -454,6 +454,75 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     toast.success('Nome do time atualizado!');
   };
 
+  // Real-time subscriptions for managers
+  useEffect(() => {
+    if (!user || teamMembers.length === 0) return;
+
+    const operatorIds = teamMembers.map(m => m.operator_id);
+    let refreshTimeout: ReturnType<typeof setTimeout> | null = null;
+
+    const handleStatsRefresh = (payload: any, type: string) => {
+      const newUserId = payload.new?.user_id;
+      const oldUserId = payload.old?.user_id;
+      const targetUserId = newUserId || oldUserId;
+
+      if (targetUserId && operatorIds.includes(targetUserId)) {
+        // Show notification for new entries
+        if (payload.eventType === 'INSERT') {
+          const operator = teamMembers.find(m => m.operator_id === targetUserId);
+          const name = operator?.nickname || operator?.operator_profile?.full_name || 'Um operador';
+          
+          let actionMsg = '';
+          let valueMsg = '';
+          
+          if (type === 'operations') {
+            actionMsg = 'registrou uma nova operação';
+            valueMsg = `Valor: ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(payload.new.invested_amount)}`;
+          } else if (type === 'expenses') {
+            actionMsg = 'registrou uma nova despesa';
+            valueMsg = `Valor: ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(payload.new.amount)}`;
+          } else if (type === 'cooperation_changes') {
+            actionMsg = 'teve uma alteração em Coop/CPA';
+            valueMsg = `Delta: ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(payload.new.delta)}`;
+          }
+
+          if (actionMsg) {
+            toast.info(`${name} ${actionMsg}!`, {
+              description: valueMsg,
+              position: 'top-right',
+            });
+          }
+        }
+        
+        // Debounce refresh stats
+        if (refreshTimeout) clearTimeout(refreshTimeout);
+        refreshTimeout = setTimeout(() => {
+          fetchTeamStats();
+        }, 500);
+      }
+    };
+
+    const channel = supabase
+      .channel(`team-updates-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'operations' }, (payload) => handleStatsRefresh(payload, 'operations'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, (payload) => handleStatsRefresh(payload, 'expenses'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cooperation_changes' }, (payload) => handleStatsRefresh(payload, 'cooperation_changes'))
+      .on('postgres_changes', { 
+        event: '*', 
+        schema: 'public', 
+        table: 'team_members',
+        filter: `manager_id=eq.${user.id}`
+      }, () => {
+        fetchTeamMembers();
+      })
+      .subscribe();
+
+    return () => {
+      if (refreshTimeout) clearTimeout(refreshTimeout);
+      supabase.removeChannel(channel);
+    };
+  }, [user, teamMembers, fetchTeamStats, fetchTeamMembers]);
+
   // Initial fetch
   useEffect(() => {
     if (user) {
@@ -495,6 +564,6 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     removeTeamMember,
     updateNickname,
     updateTeamName,
-    refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo()]),
+    refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo(), fetchTeamStats()]),
   };
 }
