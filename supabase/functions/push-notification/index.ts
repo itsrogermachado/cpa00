@@ -91,11 +91,9 @@ serve(async (req) => {
       .replace(/^VAPID_PRIVATE_KEY\s*=\s*/i, '') // Remove key name if present
       .replace(/^"|"$/g, '');
 
-    console.log(`VAPID Public Key length: ${vapidPublicKey.length}`);
-    if (vapidPublicKey.length > 0) {
-      console.log(`VAPID Public Key starts with: ${vapidPublicKey.substring(0, 5)}...`);
-    }
-    
+    console.log(`Final VAPID Public Key length: ${vapidPublicKey.length}`);
+    console.log(`Final VAPID Public Key starts with: ${vapidPublicKey.substring(0, 5)}...`);
+
     try {
       webpush.setVapidDetails(
         'mailto:admin@00cpa.com',
