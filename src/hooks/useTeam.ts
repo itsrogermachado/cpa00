@@ -4,7 +4,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { localDayStart, localDayEnd } from '@/lib/dateOnly';
-import { debounce } from 'lodash';
 
 export interface TeamMember {
   id: string;
