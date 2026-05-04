@@ -14,7 +14,6 @@ export function UpdatePrompt() {
       setIsChecking(true);
       
       try {
-        // Busca o arquivo de versão com um timestamp para evitar cache do navegador
         const response = await fetch(`/version.json?t=${Date.now()}`, {
           cache: 'no-store',
           headers: {
@@ -37,30 +36,9 @@ export function UpdatePrompt() {
       }
     };
 
-    // Verifica ao carregar
+    // Verifica apenas ao carregar
     checkVersion();
-
-    // Verifica a cada 30 segundos (navegador comum)
-    const interval = setInterval(checkVersion, 15000);
-
-    // Verifica quando o usuário volta para a aba
-    const handleFocus = () => {
-      console.log("App focado, verificando versão...");
-      checkVersion();
-    };
-    window.addEventListener('focus', handleFocus);
-    window.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        checkVersion();
-      }
-    });
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('focus', handleFocus);
-      window.removeEventListener('visibilitychange', checkVersion);
-    };
-  }, [isChecking]);
+  }, []);
 
   const handleUpdate = () => {
     // Limpa caches e força recarregamento total
