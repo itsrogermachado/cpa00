@@ -80,10 +80,19 @@ serve(async (req) => {
     // 4. Configure Web Push
     const vapidPublicKey = (Deno.env.get('VAPID_PUBLIC_KEY') ?? '')
       .trim()
+      .replace(/^"|"$/g, '') // Remove potential quotes
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
-    const vapidPrivateKey = (Deno.env.get('VAPID_PRIVATE_KEY') ?? '').trim();
+    
+    const vapidPrivateKey = (Deno.env.get('VAPID_PRIVATE_KEY') ?? '')
+      .trim()
+      .replace(/^"|"$/g, ''); // Remove potential quotes
+
+    console.log(`VAPID Public Key length: ${vapidPublicKey.length}`);
+    if (vapidPublicKey.length > 0) {
+      console.log(`VAPID Public Key starts with: ${vapidPublicKey.substring(0, 5)}...`);
+    }
     
     try {
       webpush.setVapidDetails(
