@@ -91,8 +91,7 @@ serve(async (req) => {
       .replace(/^VAPID_PRIVATE_KEY\s*=\s*/i, '') // Remove key name if present
       .replace(/^"|"$/g, '');
 
-    console.log(`Final VAPID Public Key length: ${vapidPublicKey.length}`);
-    console.log(`Final VAPID Public Key starts with: ${vapidPublicKey.substring(0, 5)}...`);
+    // Keys are cleaned above to handle potential copy-paste issues with VAPID_PUBLIC_KEY= or quotes
 
     try {
       webpush.setVapidDetails(
