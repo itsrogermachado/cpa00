@@ -9,6 +9,7 @@ import { useOperations, Operation } from '@/hooks/useOperations';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useOperationalExpenses, OperationalExpense } from '@/hooks/useOperationalExpenses';
 import { useGoals } from '@/hooks/useGoals';
+import { useTeamRealtime } from '@/hooks/useTeamRealtime';
 
 import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/hooks/use-toast';
