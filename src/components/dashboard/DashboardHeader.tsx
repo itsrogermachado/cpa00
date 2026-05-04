@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from './ThemeToggle';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { LogOut, Plus, Sparkles, Shield, Download, Loader2 } from 'lucide-react';
+import { LogOut, Plus, Sparkles, Shield, Download, Loader2, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import logo from '@/assets/logo-00cpa.png';
 
@@ -88,7 +88,19 @@ export function DashboardHeader({
       setIsExporting(false);
     }
   };
-  
+  const handleForceUpdate = () => {
+    // Limpa caches e força recarregamento total
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (const registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
+    
+    // Força o recarregamento do servidor ignorando cache local
+    window.location.href = window.location.href.split('#')[0].split('?')[0] + '?v=' + Date.now();
+  };
   return (
     <header className="relative border-b border-border/20 px-3 sm:px-4 md:px-6 h-[65px] flex items-center overflow-hidden bg-background/80 backdrop-blur-xl">
       {/* Top highlight */}
@@ -148,6 +160,17 @@ export function DashboardHeader({
 
           {/* Visual separator */}
           <div className="hidden md:block h-5 w-px bg-border/30" />
+
+          <Button 
+            size="sm" 
+            variant="ghost" 
+            onClick={handleForceUpdate}
+            title="Forçar Atualização do Site"
+            className="gap-2 h-8 text-[10px] px-2 rounded-xl border-border/30 bg-primary/5 hover:bg-primary/20 text-primary transition-all duration-200 uppercase font-black"
+          >
+            <RefreshCw className="h-3 w-3" />
+            <span className="hidden lg:inline">Atualizar Agora</span>
+          </Button>
 
           <ThemeToggle />
           
