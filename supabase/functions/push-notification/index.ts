@@ -21,7 +21,7 @@ serve(async (req) => {
     const payload = await req.json()
     const { record, type } = payload
 
-    if (type !== 'new_operation') {
+    if (type !== 'new_operation' && type !== 'new_cooperation') {
       return new Response(JSON.stringify({ message: 'Ignored type' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200,
@@ -65,8 +65,20 @@ serve(async (req) => {
       .single()
 
     const operatorName = operatorProfile?.full_name || 'Um operador'
-    const profit = Number(record.return_amount) - Number(record.invested_amount)
-    const profitFormatted = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(profit)
+    
+    let title = '🚀 Nova Operação Registrada!'
+    let body = ''
+    
+    if (type === 'new_operation') {
+      const profit = Number(record.return_amount) - Number(record.invested_amount)
+      const profitFormatted = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(profit)
+      body = `${operatorName} acabou de registrar uma operação com lucro de ${profitFormatted}.`
+    } else {
+      const typeLabel = record.type === 'cpa' ? 'CPA' : 'Cooperação'
+      const totalFormatted = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(record.total)
+      title = `🤝 Novo ${typeLabel} Registrado!`
+      body = `${operatorName} registrou ${record.name || 'um novo item'} com valor de ${totalFormatted}.`
+    }
 
     // 4. Configure Web Push
     const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
@@ -79,8 +91,8 @@ serve(async (req) => {
     )
 
     const notificationPayload = JSON.stringify({
-      title: '🚀 Nova Operação Registrada!',
-      body: `${operatorName} acabou de registrar uma operação com lucro de ${profitFormatted}.`,
+      title,
+      body,
       icon: '/pwa-192x192.png',
       badge: '/favicon.ico',
       data: {
