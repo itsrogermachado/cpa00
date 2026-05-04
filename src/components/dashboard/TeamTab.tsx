@@ -89,6 +89,9 @@ export function TeamTab({ dateRange }: TeamTabProps) {
   const [editNickname, setEditNickname] = useState('');
   const [editingTeamName, setEditingTeamName] = useState(false);
   const [newTeamName, setNewTeamName] = useState(teamName);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  const [selectedOperatorId, setSelectedOperatorId] = useState<string | null>(null);
+  const [selectedOperatorName, setSelectedOperatorName] = useState<string | null>(null);
 
   const handleCreateOperator = async () => {
     if (!newOperator.email.trim() || !newOperator.password || !newOperator.fullName.trim() || !newOperator.username.trim() || !newOperator.whatsapp.trim()) {
