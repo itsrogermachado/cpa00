@@ -29,12 +29,14 @@ serve(async (req) => {
     }
 
     // 1. Target the specific manager (team owner)
-    const { manager_id } = payload
+    const { manager_id, type: payloadType } = payload
+    console.log(`Notification request: type=${payloadType}, manager_id=${manager_id}, operator_id=${record.user_id}`);
 
     if (!manager_id) {
+      console.error('No manager_id provided in payload');
       return new Response(JSON.stringify({ message: 'No manager_id provided' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
+        status: 400,
       })
     }
 
@@ -76,14 +78,26 @@ serve(async (req) => {
     }
 
     // 4. Configure Web Push
-    const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
-    const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
+    const vapidPublicKey = (Deno.env.get('VAPID_PUBLIC_KEY') ?? '')
+      .trim()
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+    const vapidPrivateKey = (Deno.env.get('VAPID_PRIVATE_KEY') ?? '').trim();
     
-    webpush.setVapidDetails(
-      'mailto:admin@00cpa.com',
-      vapidPublicKey,
-      vapidPrivateKey
-    )
+    try {
+      webpush.setVapidDetails(
+        'mailto:admin@00cpa.com',
+        vapidPublicKey,
+        vapidPrivateKey
+      )
+    } catch (vapidError) {
+      console.error('VAPID Config Error:', vapidError);
+      return new Response(JSON.stringify({ error: `VAPID configuration failed: ${vapidError.message}` }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 500,
+      })
+    }
 
     const notificationPayload = JSON.stringify({
       title,
