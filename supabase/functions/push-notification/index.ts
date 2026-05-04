@@ -28,30 +28,25 @@ serve(async (req) => {
       })
     }
 
-    // 1. Find who is the admin/owner for this user
-    // For now, let's assume admins are users with is_admin = true
-    // In a more complex team setup, we would look for a specific team_owner_id
-    const { data: adminProfiles, error: adminError } = await supabaseClient
-      .from('profiles')
-      .select('id, full_name')
-      .eq('is_admin', true)
+    // 1. Target the specific manager (team owner)
+    const { manager_id } = payload
 
-    if (adminError || !adminProfiles || adminProfiles.length === 0) {
-      return new Response(JSON.stringify({ message: 'No admins found' }), {
+    if (!manager_id) {
+      return new Response(JSON.stringify({ message: 'No manager_id provided' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200,
       })
     }
 
-    // 2. Get push subscriptions for these admins
-    const adminIds = adminProfiles.map(p => p.id)
+    // 2. Get push subscriptions for this specific manager
     const { data: subscriptions, error: subError } = await supabaseClient
       .from('push_subscriptions')
       .select('*')
-      .in('user_id', adminIds)
+      .eq('user_id', manager_id)
 
     if (subError || !subscriptions || subscriptions.length === 0) {
-      return new Response(JSON.stringify({ message: 'No subscriptions found' }), {
+      console.log(`No push subscriptions found for manager: ${manager_id}`)
+      return new Response(JSON.stringify({ message: 'No subscriptions found for target manager' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         status: 200,
       })
@@ -115,7 +110,7 @@ serve(async (req) => {
 
     await Promise.all(pushPromises)
     
-    console.log(`Sent notifications to ${subscriptions.length} devices for admins: ${adminIds.join(', ')}`)
+    console.log(`Sent notifications to ${subscriptions.length} devices for manager: ${manager_id}`)
     
     return new Response(JSON.stringify({ 
       message: `Notification triggered for ${subscriptions.length} devices`,
