@@ -78,7 +78,11 @@ serve(async (req) => {
     }
 
     // 4. Configure Web Push
-    const vapidPublicKey = (Deno.env.get('VAPID_PUBLIC_KEY') ?? '').trim().replace(/=+$/, '');
+    const vapidPublicKey = (Deno.env.get('VAPID_PUBLIC_KEY') ?? '')
+      .trim()
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
     const vapidPrivateKey = (Deno.env.get('VAPID_PRIVATE_KEY') ?? '').trim();
     
     try {
