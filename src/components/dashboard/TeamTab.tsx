@@ -50,8 +50,10 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Eye,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { OperatorDetailsDialog } from './OperatorDetailsDialog';
 
 interface TeamTabProps {
   dateRange?: { start: Date; end: Date };
