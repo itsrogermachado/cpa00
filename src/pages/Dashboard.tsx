@@ -62,7 +62,6 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   
   const [currentTab, setCurrentTab] = useState('overview');
-  const queryClient = useQueryClient();
   
   // Real-time team notifications for managers
   useTeamRealtime(useCallback(() => {
