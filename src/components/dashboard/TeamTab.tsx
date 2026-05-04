@@ -531,6 +531,18 @@ export function TeamTab({ dateRange }: TeamTabProps) {
                               <Button
                                 size="icon"
                                 variant="ghost"
+                                className="h-8 w-8 text-primary"
+                                onClick={() => {
+                                  setSelectedOperatorId(stat.operator_id);
+                                  setSelectedOperatorName(stat.nickname || stat.full_name || 'Operador');
+                                  setDetailsDialogOpen(true);
+                                }}
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
                                 className="h-8 w-8"
                                 onClick={() => {
                                   setEditingMember(member?.id || null);
