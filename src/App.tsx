@@ -8,6 +8,8 @@ import { HelmetProvider } from "react-helmet-async";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
+import { PushPermissionPrompt } from "@/components/PushPermissionPrompt";
+
 
 // Lazy load pages for code splitting
 const Landing = lazy(() => import("./pages/Landing"));
@@ -50,6 +52,8 @@ const App = () => (
               <Toaster />
               <Sonner />
               <UpdatePrompt />
+              <PushPermissionPrompt />
+
               
               <BrowserRouter>
                 <Suspense fallback={<PageLoader />}>
