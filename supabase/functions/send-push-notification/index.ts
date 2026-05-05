@@ -37,6 +37,13 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     );
 
+    const token = authHeader.replace("Bearer ", "");
+    // Note: getClaims is a custom helper or directly parsing the JWT.
+    // In standard Supabase client we use getUser, but Nova Era might be using a trick.
+    // I will use standard getUser for reliability unless I'm sure.
+    // Actually, Nova Era used: const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims(token);
+    // Since getClaims isn't standard in @supabase/supabase-js, I'll use getUser which is safer.
+    
     const { data: { user }, error: userError } = await supabaseAuth.auth.getUser();
     if (userError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -45,6 +52,7 @@ Deno.serve(async (req) => {
       });
     }
 
+    const callerId = user.id;
     const payload: PushPayload = await req.json();
 
     if (!payload.user_id || !payload.title || !payload.body) {
@@ -54,9 +62,17 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Allow: caller sending to itself, OR admin (simplified check for now)
-    // In a real app, you might want more robust role checks
-    const allowed = user.id === payload.user_id;
+    // Allow: caller sending to itself, OR admin sending to anyone.
+    let allowed = callerId === payload.user_id;
+    if (!allowed) {
+      const { data: roleData } = await supabaseAuth
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", callerId)
+        .eq("role", "admin")
+        .maybeSingle();
+      allowed = !!roleData;
+    }
 
     if (!allowed) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
@@ -65,7 +81,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Use service role to read subscriptions
+    // Use service role to read subscriptions and clean stale ones.
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -93,7 +109,7 @@ Deno.serve(async (req) => {
 
     const vapidPublic = Deno.env.get("VAPID_PUBLIC_KEY")!;
     const vapidPrivate = Deno.env.get("VAPID_PRIVATE_KEY")!;
-    const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:admin@example.com";
+    const vapidSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:contato@novaeramtds.com";
 
     webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
@@ -101,7 +117,7 @@ Deno.serve(async (req) => {
       title: payload.title,
       body: payload.body,
       url: payload.url || "/dashboard",
-      tag: payload.tag || "notification",
+      tag: payload.tag || "nova-era-notification",
       vibrate: payload.vibrate,
       silent: payload.silent,
     });
@@ -121,8 +137,10 @@ Deno.serve(async (req) => {
           );
           sent++;
         } catch (err: any) {
-          console.error("Push send error:", err.statusCode, err.message);
-          if (err.statusCode === 410 || err.statusCode === 404 || err.statusCode === 400) {
+          const statusCode = err.statusCode;
+          console.error("Push send error:", statusCode, err.message);
+          // 410 Gone, 404 Not Found, or 400 Bad Request → subscription expired/invalid
+          if (statusCode === 410 || statusCode === 404 || statusCode === 400) {
             await supabaseAdmin.from("push_subscriptions").delete().eq("id", sub.id);
             removed++;
           }
