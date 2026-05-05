@@ -61,6 +61,9 @@ export default function Dashboard() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const push = usePushNotifications();
+  const [isTestingPush, setIsTestingPush] = useState(false);
+
   
   const [currentTab, setCurrentTab] = useState('overview');
   const [operationsSubTab, setOperationsSubTab] = useState<'apostas' | 'coop'>('apostas');
