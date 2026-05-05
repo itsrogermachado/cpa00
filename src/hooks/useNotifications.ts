@@ -21,28 +21,27 @@ export function useNotifications() {
     queryKey: ['notifications', user?.id],
     queryFn: async () => {
       if (!user) return [];
-      // We use 'as any' here because the types might not have updated yet in types.ts
-      const { data, error } = await supabase
+      const { data, error } = await (supabase
         .from('notifications' as any)
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false }) as any);
 
       if (error) {
         console.error('Error fetching notifications:', error);
         return [];
       }
-      return data as Notification[];
+      return (data || []) as Notification[];
     },
     enabled: !!user,
   });
 
   const markAsRead = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
+      const { error } = await (supabase
         .from('notifications' as any)
-        .update({ read: true })
-        .eq('id', id);
+        .update({ read: true } as any)
+        .eq('id', id) as any);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -53,11 +52,11 @@ export function useNotifications() {
   const markAllAsRead = useMutation({
     mutationFn: async () => {
       if (!user) return;
-      const { error } = await supabase
+      const { error } = await (supabase
         .from('notifications' as any)
-        .update({ read: true })
+        .update({ read: true } as any)
         .eq('user_id', user.id)
-        .eq('read', false);
+        .eq('read', false) as any);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -67,10 +66,10 @@ export function useNotifications() {
 
   const deleteNotification = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
+      const { error } = await (supabase
         .from('notifications' as any)
         .delete()
-        .eq('id', id);
+        .eq('id', id) as any);
       if (error) throw error;
     },
     onSuccess: () => {
