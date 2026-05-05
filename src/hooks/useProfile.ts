@@ -42,7 +42,7 @@ export function useProfile() {
     setIsLoading(false);
   };
 
-  const updateProfile = async (updates: { full_name?: string }) => {
+  const updateProfile = async (updates: Partial<Profile>) => {
     if (!user) return { error: new Error('Not authenticated') };
 
     setIsUpdating(true);
