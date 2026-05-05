@@ -404,6 +404,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          notification_settings: Json | null
           updated_at: string
           username: string | null
           whatsapp: string | null
@@ -414,6 +415,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          notification_settings?: Json | null
           updated_at?: string
           username?: string | null
           whatsapp?: string | null
@@ -424,6 +426,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          notification_settings?: Json | null
           updated_at?: string
           username?: string | null
           whatsapp?: string | null
