@@ -52,6 +52,8 @@ const App = () => (
               <Toaster />
               <Sonner />
               <UpdatePrompt />
+              <PushPermissionPrompt />
+
               
               <BrowserRouter>
                 <Suspense fallback={<PageLoader />}>
