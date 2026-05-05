@@ -370,6 +370,54 @@ export default function Dashboard() {
     else toast({ title: 'Operação excluída' });
   };
 
+  const handleTestPush = async () => {
+    if (!user) return;
+    setIsTestingPush(true);
+    try {
+       if (push.isSupported && (push.permission !== 'granted' || !push.isSubscribed)) {
+         const ok = await push.subscribe();
+         if (!ok) {
+           toast({ title: 'Aviso', description: 'Permissão de notificação não concedida.', variant: 'destructive' });
+           return;
+         }
+       }
+
+       const payload = buildNotificationPayload(
+         'op_profit',
+         { methodName: 'Estratégia ABC', profit: 45.2, dailyTotal: 320.8, streak: 3 },
+         user.id,
+         profile?.notification_settings
+       );
+
+       const { data, error } = await supabase.functions.invoke('send-push-notification', {
+         body: {
+           user_id: user.id,
+           title: payload.title,
+           body: payload.body,
+           url: payload.url,
+           tag: payload.tag,
+           silent: payload.silent,
+           vibrate: payload.vibrate,
+         },
+       });
+
+       if (error) throw error;
+
+       const sent = (data as { sent?: number })?.sent ?? 0;
+       if (sent > 0) {
+         toast({ title: 'Sucesso', description: 'Notificação de teste enviada!' });
+       } else {
+         toast({ title: 'Aviso', description: 'Nenhum dispositivo inscrito. Ative as notificações primeiro.', variant: 'destructive' });
+       }
+    } catch (e) {
+      console.error('[push test] unexpected', e);
+      toast({ title: 'Erro', description: 'Erro inesperado ao testar notificação.', variant: 'destructive' });
+    } finally {
+      setIsTestingPush(false);
+    }
+  };
+
+
   const handleDeleteExpense = async (id: string) => {
     const { error } = await deleteExpense(id);
     if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
