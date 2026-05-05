@@ -1,13 +1,55 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Trash2, User, Loader2 } from 'lucide-react';
+import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { buildNotificationPayload, NotificationSettings } from '@/lib/notificationCopy';
+
+const NotificationPreview = ({ settings, isProfit }: { settings: NotificationSettings, isProfit: boolean }) => {
+  const { user } = useAuth();
+  const payload = buildNotificationPayload(
+    isProfit ? 'op_profit' : 'op_loss',
+    {
+      methodName: 'Estratégia VIP',
+      profit: isProfit ? 50.0 : -30.0,
+      dailyTotal: 150.0,
+      streak: 3
+    },
+    user?.id || 'preview',
+    settings
+  );
+
+  return (
+    <div className="bg-[#1C1C1E] text-white p-3.5 rounded-2xl shadow-2xl border border-white/10 max-w-sm w-full mx-auto transition-all duration-300">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0 border border-primary/20">
+          <Bell className="h-4 w-4 text-primary" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[13px] font-semibold truncate leading-tight">
+              {payload.title}
+            </h3>
+            <span className="text-[10px] text-white/40 whitespace-nowrap">agora</span>
+          </div>
+          <p className="text-[11px] text-white/70 mt-0.5 whitespace-pre-wrap leading-relaxed">
+            {payload.body}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 
 export default function Profile() {
   const navigate = useNavigate();
