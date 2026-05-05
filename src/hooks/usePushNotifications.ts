@@ -74,6 +74,9 @@ export function usePushNotifications() {
           new Uint8Array(existingKey as ArrayBuffer).every((b, i) => b === appServerKey[i]) &&
           (existingKey as ArrayBuffer).byteLength === appServerKey.byteLength;
         if (!sameKey) {
+          try {
+            await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+          } catch {}
           await sub.unsubscribe();
           sub = null;
         }

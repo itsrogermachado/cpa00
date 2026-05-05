@@ -206,7 +206,7 @@ export function buildNotificationPayload(
         tag: baseTag,
         silent: false,
         vibrate: VIBRATE_STRONG,
-        url: '/dashboard?tab=coop',
+        url: '/dashboard',
       };
     }
     case 'coop_update': {
@@ -218,7 +218,7 @@ export function buildNotificationPayload(
         tag: baseTag,
         silent: false,
         vibrate: VIBRATE_SOFT,
-        url: '/dashboard?tab=coop',
+        url: '/dashboard',
       };
     }
     case 'expense_create': {
@@ -229,7 +229,7 @@ export function buildNotificationPayload(
         tag: baseTag,
         silent: true,
         vibrate: VIBRATE_PING,
-        url: '/dashboard?tab=expenses',
+        url: '/dashboard',
       };
     }
     case 'op_expense_create': {
@@ -240,7 +240,7 @@ export function buildNotificationPayload(
         tag: baseTag,
         silent: true,
         vibrate: VIBRATE_PING,
-        url: '/dashboard?tab=expenses',
+        url: '/dashboard',
       };
     }
     case 'goal_create': {
@@ -272,7 +272,7 @@ export function buildNotificationPayload(
         tag: baseTag,
         silent: false,
         vibrate: VIBRATE_SOFT,
-        url: '/dashboard?tab=team',
+        url: '/dashboard',
       };
     }
     case 'balance_adjust': {
@@ -294,7 +294,7 @@ export function buildNotificationPayload(
         tag: baseTag,
         silent: false,
         vibrate: VIBRATE_STRONG,
-        url: '/dashboard?tab=sales',
+        url: '/dashboard',
       };
     }
     case 'surebet_calc': {
@@ -305,8 +305,17 @@ export function buildNotificationPayload(
         tag: baseTag,
         silent: true,
         vibrate: VIBRATE_PING,
-        url: '/dashboard?tab=surebet',
+        url: '/dashboard',
       };
     }
+    default:
+      return {
+        title: 'Nova Era',
+        body: 'Nova notificação recebida',
+        tag: baseTag,
+        silent: false,
+        vibrate: VIBRATE_PING,
+        url: '/dashboard',
+      };
   }
 }
