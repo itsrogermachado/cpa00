@@ -14,8 +14,10 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
+  Download,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+
 
 interface DashboardSidebarProps {
   currentTab: string;
