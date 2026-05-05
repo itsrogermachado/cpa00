@@ -7,6 +7,7 @@ import { ThemeToggle } from './ThemeToggle';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LogOut, Plus, Sparkles, Shield, Download, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { NotificationBell } from './NotificationBell';
 import logo from '@/assets/logo-00cpa.png';
 
 interface DashboardHeaderProps {
@@ -150,6 +151,7 @@ export function DashboardHeader({
           <div className="hidden md:block h-5 w-px bg-border/30" />
 
           <ThemeToggle />
+          <NotificationBell />
           
           {/* Profile Avatar */}
           <button
