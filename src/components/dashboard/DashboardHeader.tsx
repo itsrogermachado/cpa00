@@ -151,6 +151,7 @@ export function DashboardHeader({
           <div className="hidden md:block h-5 w-px bg-border/30" />
 
           <ThemeToggle />
+          <NotificationBell />
           
           {/* Profile Avatar */}
           <button
