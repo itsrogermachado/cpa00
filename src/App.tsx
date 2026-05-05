@@ -1,4 +1,3 @@
-import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -9,9 +8,9 @@ import { ThemeProvider } from "next-themes";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { PushPermissionPrompt } from "@/components/PushPermissionPrompt";
-
-
-// Lazy load pages for code splitting
+import { InstallButton } from "@/components/InstallButton";
+import { ChangelogDialog } from "@/components/ChangelogDialog";
+import { lazy, Suspense } from "react";
 const Landing = lazy(() => import("./pages/Landing"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Signup = lazy(() => import("./pages/Signup"));
@@ -20,6 +19,7 @@ const Profile = lazy(() => import("./pages/Profile"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Install = lazy(() => import("./pages/Install"));
 
 // Loading fallback component
 const PageLoader = () => (
@@ -53,6 +53,8 @@ const App = () => (
               <Sonner />
               <UpdatePrompt />
               <PushPermissionPrompt />
+              <InstallButton />
+              <ChangelogDialog />
 
               
               <BrowserRouter>
@@ -64,7 +66,8 @@ const App = () => (
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/esqueci-senha" element={<ForgotPassword />} />
-                  <Route path="/redefinir-senha" element={<ResetPassword />} />
+                   <Route path="/redefinir-senha" element={<ResetPassword />} />
+                   <Route path="/instalar" element={<Install />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 </Suspense>

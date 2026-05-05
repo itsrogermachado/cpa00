@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, Eye } from 'lucide-react';
+import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, Eye, RefreshCw, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,7 +39,7 @@ const NotificationPreview = ({ settings, isProfit }: { settings: NotificationSet
             <h3 className="text-[13px] font-semibold truncate leading-tight">
               {payload.title}
             </h3>
-            <span className="text-[10px] text-white/40 whitespace-nowrap">agora</span>
+                <span className="text-[10px] text-white/40 whitespace-nowrap">agora</span>
           </div>
           <p className="text-[11px] text-white/70 mt-0.5 whitespace-pre-wrap leading-relaxed">
             {payload.body}
@@ -53,11 +53,81 @@ const NotificationPreview = ({ settings, isProfit }: { settings: NotificationSet
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { profile, isLoading, isUpdating, updateProfile, uploadAvatar, removeAvatar } = useProfile();
+  const { profile, isLoading, isUpdating, updateProfile, uploadAvatar, removeAvatar, refetch } = useProfile();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const push = usePushNotifications();
   const [isTesting, setIsTesting] = useState(false);
+  const [isForcingUpdate, setIsForcingUpdate] = useState(false);
+
+  const handleForceUpdate = async () => {
+    setIsForcingUpdate(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      toast.success('Cache limpo. Recarregando...');
+      setTimeout(() => {
+        window.location.href = `/dashboard?_refresh=${Date.now()}`;
+      }, 600);
+    } catch (e) {
+      console.error('[force-update] failed', e);
+      toast.error('Não foi possível forçar a atualização.');
+      setIsForcingUpdate(false);
+    }
+  };
+
+  const handleTestPush = async () => {
+    if (!user) return;
+    setIsTesting(true);
+    try {
+       if (push.isSupported && (push.permission !== 'granted' || !push.isSubscribed)) {
+         const ok = await push.subscribe();
+         if (!ok) {
+           toast.error('Permissão de notificação não concedida.');
+           return;
+         }
+       }
+
+       const payload = buildNotificationPayload(
+         'op_profit',
+         { methodName: 'Estratégia ABC', profit: 45.2, dailyTotal: 320.8, streak: 3 },
+         user.id,
+         profile?.notification_settings as unknown as NotificationSettings
+       );
+
+       const { data, error } = await supabase.functions.invoke('send-push-notification', {
+         body: {
+           user_id: user.id,
+           title: payload.title,
+           body: payload.body,
+           url: payload.url,
+           tag: payload.tag,
+           silent: payload.silent,
+           vibrate: payload.vibrate,
+         },
+       });
+
+       if (error) throw error;
+
+       const sent = (data as { sent?: number })?.sent ?? 0;
+       if (sent > 0) {
+         toast.success('Notificação de teste enviada!');
+       } else {
+         toast.warning('Nenhum dispositivo inscrito. Ative as notificações primeiro.');
+       }
+    } catch (e) {
+      console.error('[push test] unexpected', e);
+      toast.error('Erro inesperado ao testar notificação.');
+    } finally {
+      setIsTesting(false);
+    }
+  };
 
   const [fullName, setFullName] = useState('');
   const [customProfitMessage, setCustomProfitMessage] = useState('');
@@ -296,8 +366,22 @@ export default function Profile() {
               <Settings2 className="h-5 w-5 text-primary" />
               Personalizar Notificações
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="flex items-center justify-between gap-2">
               Escolha o que deve aparecer nos alertas de operação
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="h-7 text-[10px] gap-1.5 font-semibold uppercase tracking-wider"
+                onClick={handleTestPush}
+                disabled={isTesting}
+              >
+                {isTesting ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Send className="h-3 w-3" />
+                )}
+                Testar Realtime
+              </Button>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -406,6 +490,34 @@ export default function Profile() {
                   </div>
                 </div>
               </div>
+          </CardContent>
+        </Card>
+
+        {/* System Settings Card */}
+        <Card className="mt-6 border-border/40 bg-card/50">
+          <CardHeader>
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <RefreshCw className="h-4 w-4 text-muted-foreground" />
+              Sistema & Cache
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between gap-4 p-3 rounded-xl bg-muted/30 border border-border/20">
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-foreground">Forçar Atualização</p>
+                <p className="text-[10px] text-muted-foreground">Limpa o cache do navegador e força o download da versão mais recente do app.</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleForceUpdate}
+                disabled={isForcingUpdate}
+                className="h-8 text-xs shrink-0"
+              >
+                {isForcingUpdate ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Limpar Cache'}
+              </Button>
+            </div>
+            <p className="text-[10px] text-center text-muted-foreground">Versão do App: 2.11.0</p>
           </CardContent>
         </Card>
 
