@@ -212,7 +212,18 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
 
           {/* Footer */}
           <div className="p-4 border-t border-border space-y-3">
+            {isInstallable && (
+              <Button
+                variant="outline"
+                className="w-full gap-2 h-11 bg-primary/5 border-primary/20 text-primary hover:bg-primary/10 rounded-xl"
+                onClick={handleInstallClick}
+              >
+                <Download className="h-5 w-5" />
+                <span className="font-semibold">Instalar Aplicativo</span>
+              </Button>
+            )}
             {/* Profile link */}
+
             <button
               onClick={() => {
                 setOpen(false);
