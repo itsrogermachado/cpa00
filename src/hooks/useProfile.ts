@@ -29,7 +29,8 @@ export function useProfile() {
     setIsLoading(true);
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, avatar_url, email')
+      .select('id, full_name, avatar_url, email, notification_settings')
+
       .eq('id', user.id)
       .single();
 
