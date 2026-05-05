@@ -1,10 +1,9 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { localDayStart, localDayEnd } from '@/lib/dateOnly';
-import { useTeamRealtime } from './useTeamRealtime';
 
 export interface TeamMember {
   id: string;
@@ -455,11 +454,6 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     toast.success('Nome do time atualizado!');
   };
 
-  // Real-time subscriptions for managers
-  useTeamRealtime(useCallback(() => {
-    fetchTeamStats();
-  }, [fetchTeamStats]));
-
   // Initial fetch
   useEffect(() => {
     if (user) {
@@ -501,6 +495,6 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     removeTeamMember,
     updateNickname,
     updateTeamName,
-    refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo(), fetchTeamStats()]),
+    refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo()]),
   };
 }

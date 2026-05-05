@@ -14,7 +14,6 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutDashboard,
-  Smartphone,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -32,7 +31,6 @@ const mainNavItems = [
   { id: 'comparison', label: 'Comparativo', icon: BarChart3 },
   { id: 'surebet', label: 'Surebet', icon: Calculator },
   { id: 'team', label: 'Meu Time', icon: Users },
-  { id: 'install', label: 'Instalar App', icon: Smartphone },
 ];
 
 const adminNavItems = [

@@ -74,7 +74,7 @@ export function useOperations(dateRange?: { start: Date; end: Date }, userId?: s
 
       if (showAll && isAdmin) {
         // No user_id filter - admin sees all operations via RLS policy
-      } else if (userId) {
+      } else if (userId && isAdmin) {
         query = query.eq('user_id', userId);
       } else {
         query = query.eq('user_id', user.id);

@@ -1,9 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { cn } from '@/lib/utils';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Trash2, User, Loader2, Bell, BellOff, Smartphone } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
-import { subscribeUserToPush, getPushSubscriptionStatus } from '@/lib/pushNotifications';
+import { ArrowLeft, Camera, Trash2, User, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,20 +14,9 @@ export default function Profile() {
   const { profile, isLoading, isUpdating, updateProfile, uploadAvatar, removeAvatar } = useProfile();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { toast } = useToast();
 
   const [fullName, setFullName] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
-  const [pushStatus, setPushStatus] = useState<'subscribed' | 'prompt' | 'denied' | 'unsupported'>('prompt');
-  const [isSubscribing, setIsSubscribing] = useState(false);
-
-  useEffect(() => {
-    const checkPush = async () => {
-      const status = await getPushSubscriptionStatus();
-      setPushStatus(status);
-    };
-    checkPush();
-  }, []);
 
   useEffect(() => {
     if (profile?.full_name) {
@@ -62,53 +48,6 @@ export default function Profile() {
   const handleSave = async () => {
     if (!hasChanges) return;
     await updateProfile({ full_name: fullName });
-  };
-
-  const handleSubscribePush = async () => {
-    setIsSubscribing(true);
-    try {
-      await subscribeUserToPush();
-      setPushStatus('subscribed');
-      toast({
-        title: "Notificações ativadas!",
-        description: "Você receberá alertas de operações agora.",
-      });
-    } catch (error: any) {
-      toast({
-        title: "Erro ao ativar notificações",
-        description: error.message || "Tente novamente mais tarde.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSubscribing(false);
-    }
-  };
-
-  const handleTestNotification = async () => {
-    try {
-      // Create a temporary notification locally to test permission and visual
-      if ("serviceWorker" in navigator) {
-        const registration = await navigator.serviceWorker.ready;
-        registration.showNotification("Teste de Notificação - 00 CPA", {
-          body: "Se você está vendo isso, as notificações visuais estão funcionando corretamente! 🚀",
-          icon: "/pwa-192x192.png",
-          badge: "/favicon.ico",
-          tag: "test-notification",
-          data: { url: "/dashboard" }
-        });
-        
-        toast({
-          title: "Teste enviado!",
-          description: "Verifique a central de notificações do seu aparelho.",
-        });
-      }
-    } catch (error) {
-      toast({
-        title: "Erro no teste",
-        description: "Não foi possível disparar o alerta visual.",
-        variant: "destructive",
-      });
-    }
   };
 
   const getInitials = () => {
@@ -262,80 +201,6 @@ export default function Profile() {
                 )}
               </Button>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Notifications Card */}
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Bell className="h-5 w-5 text-primary" />
-              Notificações Push
-            </CardTitle>
-            <CardDescription>
-              Receba alertas em tempo real das operações do seu time diretamente no seu celular
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border border-border/50">
-              <div className="flex items-center gap-3">
-                <div className={cn(
-                  "p-2 rounded-lg",
-                  pushStatus === 'subscribed' ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
-                )}>
-                  {pushStatus === 'subscribed' ? <Bell className="h-5 w-5" /> : <BellOff className="h-5 w-5" />}
-                </div>
-                <div>
-                  <p className="font-medium text-sm">Status das Notificações</p>
-                  <p className="text-xs text-muted-foreground">
-                    {pushStatus === 'subscribed' ? 'Ativadas neste dispositivo' : 
-                     pushStatus === 'denied' ? 'Bloqueadas no navegador' :
-                     pushStatus === 'unsupported' ? 'Não suportado neste navegador' :
-                     'Aguardando ativação'}
-                  </p>
-                </div>
-              </div>
-              
-              {pushStatus !== 'subscribed' && pushStatus !== 'unsupported' && (
-                <Button 
-                  size="sm" 
-                  onClick={handleSubscribePush}
-                  disabled={isSubscribing}
-                  className="gap-2"
-                >
-                  {isSubscribing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Smartphone className="h-4 w-4" />
-                  )}
-                  Ativar no Celular
-                </Button>
-              )}
-
-              {pushStatus === 'subscribed' && (
-                <Button 
-                  size="sm" 
-                  variant="outline"
-                  onClick={handleTestNotification}
-                  className="gap-2 border-success/30 hover:bg-success/10 text-success"
-                >
-                  <Bell className="h-4 w-4" />
-                  Testar Alerta
-                </Button>
-              )}
-            </div>
-
-            {pushStatus === 'unsupported' && (
-              <p className="text-xs text-destructive bg-destructive/5 p-3 rounded-lg">
-                Seu navegador não suporta notificações Push. Se estiver no iPhone, lembre-se de adicionar o app à <strong>Tela de Início</strong> primeiro.
-              </p>
-            )}
-            
-            {pushStatus === 'denied' && (
-              <p className="text-xs text-warning bg-warning/5 p-3 rounded-lg border border-warning/20">
-                As notificações foram bloqueadas. Você precisa resetar as permissões de site nas configurações do seu navegador para ativar.
-              </p>
-            )}
           </CardContent>
         </Card>
       </div>

@@ -52,7 +52,6 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { OperatorDetailsDialog } from './OperatorDetailsDialog';
 
 interface TeamTabProps {
   dateRange?: { start: Date; end: Date };
@@ -89,9 +88,6 @@ export function TeamTab({ dateRange }: TeamTabProps) {
   const [editNickname, setEditNickname] = useState('');
   const [editingTeamName, setEditingTeamName] = useState(false);
   const [newTeamName, setNewTeamName] = useState(teamName);
-  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const [selectedOperatorId, setSelectedOperatorId] = useState<string | null>(null);
-  const [selectedOperatorName, setSelectedOperatorName] = useState<string | null>(null);
 
   const handleCreateOperator = async () => {
     if (!newOperator.email.trim() || !newOperator.password || !newOperator.fullName.trim() || !newOperator.username.trim() || !newOperator.whatsapp.trim()) {
@@ -242,10 +238,6 @@ export function TeamTab({ dateRange }: TeamTabProps) {
             <h2 className="text-2xl font-bold flex items-center gap-2">
               <Users className="h-6 w-6" />
               {teamName}
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-success/10 border border-success/20 text-[10px] text-success font-medium animate-pulse ml-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-success" />
-                Realtime
-              </div>
               <Button
                 size="icon"
                 variant="ghost"
@@ -535,18 +527,6 @@ export function TeamTab({ dateRange }: TeamTabProps) {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                className="h-8 w-8 text-primary"
-                                onClick={() => {
-                                  setSelectedOperatorId(stat.operator_id);
-                                  setSelectedOperatorName(stat.nickname || stat.full_name || 'Operador');
-                                  setDetailsDialogOpen(true);
-                                }}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
                                 className="h-8 w-8"
                                 onClick={() => {
                                   setEditingMember(member?.id || null);
@@ -609,14 +589,6 @@ export function TeamTab({ dateRange }: TeamTabProps) {
           </CardContent>
         </Card>
       )}
-
-      <OperatorDetailsDialog
-        open={detailsDialogOpen}
-        onOpenChange={setDetailsDialogOpen}
-        operatorId={selectedOperatorId}
-        operatorName={selectedOperatorName}
-        dateRange={dateRange}
-      />
     </div>
   );
 }
