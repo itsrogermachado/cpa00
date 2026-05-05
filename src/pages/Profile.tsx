@@ -106,6 +106,34 @@ export default function Profile() {
     await updateProfile({ full_name: fullName });
   };
 
+  const updateNotificationSettings = async (updates: Partial<NotificationSettings>) => {
+    if (!profile) return;
+    const current = (profile.notification_settings as any) || {
+      show_profit: true,
+      show_daily_total: true,
+      show_streak: true,
+      show_method_name: true,
+      silent_on_loss: true,
+    };
+    await updateProfile({
+      notification_settings: {
+        ...current,
+        ...updates,
+      },
+    });
+  };
+
+  const toggleSetting = (key: keyof NotificationSettings) => {
+    const current = (profile?.notification_settings as any) || {
+      show_profit: true,
+      show_daily_total: true,
+      show_streak: true,
+      show_method_name: true,
+      silent_on_loss: true,
+    };
+    updateNotificationSettings({ [key]: !current[key as keyof typeof current] });
+  };
+
   const getInitials = () => {
     if (profile?.full_name) {
       return profile.full_name
@@ -117,6 +145,7 @@ export default function Profile() {
     }
     return user?.email?.[0]?.toUpperCase() || 'U';
   };
+
 
   if (isLoading) {
     return (
