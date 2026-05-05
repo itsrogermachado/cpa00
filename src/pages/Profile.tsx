@@ -56,9 +56,16 @@ export default function Profile() {
   const { profile, isLoading, isUpdating, updateProfile, uploadAvatar, removeAvatar } = useProfile();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const push = usePushNotifications();
+  const [isTesting, setIsTesting] = useState(false);
 
   const [fullName, setFullName] = useState('');
+  const [customProfitMessage, setCustomProfitMessage] = useState('');
+  const [customProfitBody, setCustomProfitBody] = useState('');
+  const [customLossMessage, setCustomLossMessage] = useState('');
+  const [customLossBody, setCustomLossBody] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
+
 
   useEffect(() => {
     if (profile?.full_name) {
