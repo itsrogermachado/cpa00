@@ -488,8 +488,19 @@ export default function Dashboard() {
             {currentTab !== 'comparison' && (
               <DateFilter dateRange={dateRange} onDateRangeChange={setDateRange}>
                 <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={handleTestPush}
+                    disabled={isTestingPush}
+                    className="h-8 text-[10px] sm:text-xs px-2 gap-1 bg-primary/5 border-primary/20 hover:bg-primary/10"
+                  >
+                    {isTestingPush ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                    Testar Realtime
+                  </Button>
                   <AiAssistant context={aiContext} embedded />
                 </div>
+
               </DateFilter>
             )}
             {currentTab === 'comparison' && (
