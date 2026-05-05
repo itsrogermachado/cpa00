@@ -20,7 +20,9 @@ import {
   LayoutDashboard,
   LogOut,
   UserCircle,
+  Download,
 } from 'lucide-react';
+
 import logo from '@/assets/logo-00cpa.png';
 import { cn } from '@/lib/utils';
 
@@ -43,6 +45,37 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
   const { isAdmin, user } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<{ full_name: string | null; avatar_url: string | null } | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstallable, setIsInstallable] = useState(false);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setIsInstallable(false);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setIsInstallable(false);
+    }
+    setDeferredPrompt(null);
+  };
+
 
   useEffect(() => {
     if (user) {
@@ -179,7 +212,18 @@ export function MobileNav({ currentTab, onTabChange, onSignOut, newTutorialsCoun
 
           {/* Footer */}
           <div className="p-4 border-t border-border space-y-3">
+            {isInstallable && (
+              <Button
+                variant="outline"
+                className="w-full gap-2 h-11 bg-primary/5 border-primary/20 text-primary hover:bg-primary/10 rounded-xl"
+                onClick={handleInstallClick}
+              >
+                <Download className="h-5 w-5" />
+                <span className="font-semibold">Instalar Aplicativo</span>
+              </Button>
+            )}
             {/* Profile link */}
+
             <button
               onClick={() => {
                 setOpen(false);
