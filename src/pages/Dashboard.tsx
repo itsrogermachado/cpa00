@@ -14,6 +14,9 @@ import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { buildNotificationPayload } from '@/lib/notificationCopy';
+
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { MobileNav } from '@/components/dashboard/MobileNav';
 import { DateFilter } from '@/components/dashboard/DateFilter';
@@ -44,7 +47,9 @@ const SurebetCalculator = lazy(() => import('@/components/dashboard/SurebetCalcu
 const TeamTab = lazy(() => import('@/components/dashboard/TeamTab').then(m => ({ default: m.TeamTab })));
 const CooperationTab = lazy(() => import('@/components/dashboard/CooperationTab').then(m => ({ default: m.CooperationTab })));
 
-import { TrendingUp, TrendingDown, Wallet, Briefcase } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Briefcase, Send, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
 
 // Tab loading fallback
 const TabLoader = () => (
@@ -58,6 +63,9 @@ export default function Dashboard() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const push = usePushNotifications();
+  const [isTestingPush, setIsTestingPush] = useState(false);
+
   
   const [currentTab, setCurrentTab] = useState('overview');
   const [operationsSubTab, setOperationsSubTab] = useState<'apostas' | 'coop'>('apostas');
@@ -364,6 +372,54 @@ export default function Dashboard() {
     else toast({ title: 'Operação excluída' });
   };
 
+  const handleTestPush = async () => {
+    if (!user) return;
+    setIsTestingPush(true);
+    try {
+       if (push.isSupported && (push.permission !== 'granted' || !push.isSubscribed)) {
+         const ok = await push.subscribe();
+         if (!ok) {
+           toast({ title: 'Aviso', description: 'Permissão de notificação não concedida.', variant: 'destructive' });
+           return;
+         }
+       }
+
+       const payload = buildNotificationPayload(
+         'op_profit',
+         { methodName: 'Estratégia ABC', profit: 45.2, dailyTotal: 320.8, streak: 3 },
+         user.id,
+         profile?.notification_settings
+       );
+
+       const { data, error } = await supabase.functions.invoke('send-push-notification', {
+         body: {
+           user_id: user.id,
+           title: payload.title,
+           body: payload.body,
+           url: payload.url,
+           tag: payload.tag,
+           silent: payload.silent,
+           vibrate: payload.vibrate,
+         },
+       });
+
+       if (error) throw error;
+
+       const sent = (data as { sent?: number })?.sent ?? 0;
+       if (sent > 0) {
+         toast({ title: 'Sucesso', description: 'Notificação de teste enviada!' });
+       } else {
+         toast({ title: 'Aviso', description: 'Nenhum dispositivo inscrito. Ative as notificações primeiro.', variant: 'destructive' });
+       }
+    } catch (e) {
+      console.error('[push test] unexpected', e);
+      toast({ title: 'Erro', description: 'Erro inesperado ao testar notificação.', variant: 'destructive' });
+    } finally {
+      setIsTestingPush(false);
+    }
+  };
+
+
   const handleDeleteExpense = async (id: string) => {
     const { error } = await deleteExpense(id);
     if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
@@ -434,8 +490,19 @@ export default function Dashboard() {
             {currentTab !== 'comparison' && (
               <DateFilter dateRange={dateRange} onDateRangeChange={setDateRange}>
                 <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    onClick={handleTestPush}
+                    disabled={isTestingPush}
+                    className="h-8 text-[10px] sm:text-xs px-2 gap-1 bg-primary/5 border-primary/20 hover:bg-primary/10"
+                  >
+                    {isTestingPush ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
+                    Testar Realtime
+                  </Button>
                   <AiAssistant context={aiContext} embedded />
                 </div>
+
               </DateFilter>
             )}
             {currentTab === 'comparison' && (

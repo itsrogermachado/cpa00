@@ -1,28 +1,84 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Trash2, User, Loader2 } from 'lucide-react';
+import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { buildNotificationPayload, NotificationSettings } from '@/lib/notificationCopy';
+
+const NotificationPreview = ({ settings, isProfit }: { settings: NotificationSettings, isProfit: boolean }) => {
+  const { user } = useAuth();
+  const payload = buildNotificationPayload(
+    isProfit ? 'op_profit' : 'op_loss',
+    {
+      methodName: 'Estratégia VIP',
+      profit: isProfit ? 50.0 : -30.0,
+      dailyTotal: 150.0,
+      streak: 3
+    },
+    user?.id || 'preview',
+    settings
+  );
+
+  return (
+    <div className="bg-[#1C1C1E] text-white p-3.5 rounded-2xl shadow-2xl border border-white/10 max-w-sm w-full mx-auto transition-all duration-300">
+      <div className="flex items-start gap-3">
+        <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0 border border-primary/20">
+          <Bell className="h-4 w-4 text-primary" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-[13px] font-semibold truncate leading-tight">
+              {payload.title}
+            </h3>
+            <span className="text-[10px] text-white/40 whitespace-nowrap">agora</span>
+          </div>
+          <p className="text-[11px] text-white/70 mt-0.5 whitespace-pre-wrap leading-relaxed">
+            {payload.body}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 
 export default function Profile() {
   const navigate = useNavigate();
   const { profile, isLoading, isUpdating, updateProfile, uploadAvatar, removeAvatar } = useProfile();
   const { user } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const push = usePushNotifications();
+  const [isTesting, setIsTesting] = useState(false);
 
   const [fullName, setFullName] = useState('');
+  const [customProfitMessage, setCustomProfitMessage] = useState('');
+  const [customProfitBody, setCustomProfitBody] = useState('');
+  const [customLossMessage, setCustomLossMessage] = useState('');
+  const [customLossBody, setCustomLossBody] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
+
 
   useEffect(() => {
     if (profile?.full_name) {
       setFullName(profile.full_name);
     }
+    if (profile?.notification_settings) {
+       setCustomProfitMessage((profile.notification_settings as any).custom_profit_message || '');
+       setCustomProfitBody((profile.notification_settings as any).custom_profit_body || '');
+       setCustomLossMessage((profile.notification_settings as any).custom_loss_message || '');
+       setCustomLossBody((profile.notification_settings as any).custom_loss_body || '');
+    }
   }, [profile]);
+
 
   useEffect(() => {
     setHasChanges(fullName !== (profile?.full_name || ''));
@@ -50,6 +106,34 @@ export default function Profile() {
     await updateProfile({ full_name: fullName });
   };
 
+  const updateNotificationSettings = async (updates: Partial<NotificationSettings>) => {
+    if (!profile) return;
+    const current = (profile.notification_settings as any) || {
+      show_profit: true,
+      show_daily_total: true,
+      show_streak: true,
+      show_method_name: true,
+      silent_on_loss: true,
+    };
+    await updateProfile({
+      notification_settings: {
+        ...current,
+        ...updates,
+      },
+    });
+  };
+
+  const toggleSetting = (key: keyof NotificationSettings) => {
+    const current = (profile?.notification_settings as any) || {
+      show_profit: true,
+      show_daily_total: true,
+      show_streak: true,
+      show_method_name: true,
+      silent_on_loss: true,
+    };
+    updateNotificationSettings({ [key]: !current[key as keyof typeof current] });
+  };
+
   const getInitials = () => {
     if (profile?.full_name) {
       return profile.full_name
@@ -61,6 +145,7 @@ export default function Profile() {
     }
     return user?.email?.[0]?.toUpperCase() || 'U';
   };
+
 
   if (isLoading) {
     return (
@@ -203,6 +288,127 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Notification Settings Card */}
+        <Card className="mt-6 border-primary/20 bg-card/50 backdrop-blur-sm">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings2 className="h-5 w-5 text-primary" />
+              Personalizar Notificações
+            </CardTitle>
+            <CardDescription>
+              Escolha o que deve aparecer nos alertas de operação
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Lucro/Valor</Label>
+                <p className="text-xs text-muted-foreground font-display">Exibe o valor da operação no título</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_profit ?? true}
+                onCheckedChange={() => toggleSetting('show_profit')}
+                disabled={isUpdating}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Total do Dia</Label>
+                <p className="text-xs text-muted-foreground font-display">Exibe o acumulado do dia no alerta</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_daily_total ?? true}
+                onCheckedChange={() => toggleSetting('show_daily_total')}
+                disabled={isUpdating}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Nome do Método</Label>
+                <p className="text-xs text-muted-foreground font-display">Exibe o nome da estratégia utilizada</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_method_name ?? true}
+                onCheckedChange={() => toggleSetting('show_method_name')}
+                disabled={isUpdating}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Sequência (Streak)</Label>
+                <p className="text-xs text-muted-foreground font-display">Informa quantos Greens/Reds seguidos</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_streak ?? true}
+                onCheckedChange={() => toggleSetting('show_streak')}
+                disabled={isUpdating}
+              />
+            </div>
+
+             <div className="flex items-center justify-between">
+               <div className="space-y-0.5">
+                 <Label className="text-sm font-medium">Silencioso em Derrotas (Red)</Label>
+                 <p className="text-xs text-muted-foreground font-display">Reduz a vibração/som em operações negativas</p>
+               </div>
+               <Switch
+                 checked={(profile?.notification_settings as any)?.silent_on_loss ?? true}
+                 onCheckedChange={() => toggleSetting('silent_on_loss')}
+                 disabled={isUpdating}
+               />
+             </div>
+
+              <div className="pt-4 border-t border-border/20 space-y-6">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <Eye className="h-4 w-4 text-primary" />
+                    Pré-visualização ao vivo
+                  </div>
+                  
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold font-display">Exemplo: Lucro (Green)</span>
+                      <NotificationPreview 
+                        isProfit={true} 
+                        settings={{
+                          ...((profile?.notification_settings as any) || {
+                            show_profit: true,
+                            show_daily_total: true,
+                            show_streak: true,
+                            show_method_name: true,
+                            silent_on_loss: true,
+                          }),
+                          custom_profit_message: customProfitMessage,
+                          custom_profit_body: customProfitBody,
+                        }} 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold font-display">Exemplo: Prejuízo (Red)</span>
+                      <NotificationPreview 
+                        isProfit={false} 
+                        settings={{
+                          ...((profile?.notification_settings as any) || {
+                            show_profit: true,
+                            show_daily_total: true,
+                            show_streak: true,
+                            show_method_name: true,
+                            silent_on_loss: true,
+                          }),
+                          custom_loss_message: customLossMessage,
+                          custom_loss_body: customLossBody,
+                        }} 
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+          </CardContent>
+        </Card>
+
       </div>
     </div>
   );

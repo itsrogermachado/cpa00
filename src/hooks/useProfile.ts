@@ -8,7 +8,9 @@ export interface Profile {
   full_name: string | null;
   avatar_url: string | null;
   email: string | null;
+  notification_settings: any;
 }
+
 
 export function useProfile() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -27,7 +29,8 @@ export function useProfile() {
     setIsLoading(true);
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, avatar_url, email')
+      .select('id, full_name, avatar_url, email, notification_settings')
+
       .eq('id', user.id)
       .single();
 
@@ -39,7 +42,7 @@ export function useProfile() {
     setIsLoading(false);
   };
 
-  const updateProfile = async (updates: { full_name?: string }) => {
+  const updateProfile = async (updates: Partial<Profile>) => {
     if (!user) return { error: new Error('Not authenticated') };
 
     setIsUpdating(true);
