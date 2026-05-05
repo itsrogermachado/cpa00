@@ -14,6 +14,9 @@ import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { buildNotificationPayload } from '@/lib/notificationCopy';
+
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { MobileNav } from '@/components/dashboard/MobileNav';
 import { DateFilter } from '@/components/dashboard/DateFilter';
