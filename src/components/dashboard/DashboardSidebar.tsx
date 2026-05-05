@@ -178,8 +178,23 @@ export function DashboardSidebar({
       </ScrollArea>
 
       {/* Footer */}
-      <div className="relative p-3 border-t border-border/20">
+      <div className="relative p-3 border-t border-border/20 space-y-2">
+        {isInstallable && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleInstallClick}
+            className={cn(
+              "w-full bg-primary/5 border-primary/20 text-primary hover:bg-primary/10 rounded-xl transition-all duration-200",
+              isCollapsed ? "justify-center px-0" : "justify-start gap-2"
+            )}
+          >
+            <Download className="h-4 w-4" strokeWidth={1.5} />
+            {!isCollapsed && <span className="text-xs font-semibold">Instalar Aplicativo</span>}
+          </Button>
+        )}
         <Button
+
           variant="ghost"
           size="sm"
           onClick={onSignOut}
