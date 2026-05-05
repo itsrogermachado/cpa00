@@ -71,7 +71,14 @@ export default function Profile() {
     if (profile?.full_name) {
       setFullName(profile.full_name);
     }
+    if (profile?.notification_settings) {
+       setCustomProfitMessage((profile.notification_settings as any).custom_profit_message || '');
+       setCustomProfitBody((profile.notification_settings as any).custom_profit_body || '');
+       setCustomLossMessage((profile.notification_settings as any).custom_loss_message || '');
+       setCustomLossBody((profile.notification_settings as any).custom_loss_body || '');
+    }
   }, [profile]);
+
 
   useEffect(() => {
     setHasChanges(fullName !== (profile?.full_name || ''));
