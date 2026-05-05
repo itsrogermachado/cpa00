@@ -288,6 +288,127 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Notification Settings Card */}
+        <Card className="mt-6 border-primary/20 bg-card/50 backdrop-blur-sm">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Settings2 className="h-5 w-5 text-primary" />
+              Personalizar Notificações
+            </CardTitle>
+            <CardDescription>
+              Escolha o que deve aparecer nos alertas de operação
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Lucro/Valor</Label>
+                <p className="text-xs text-muted-foreground font-display">Exibe o valor da operação no título</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_profit ?? true}
+                onCheckedChange={() => toggleSetting('show_profit')}
+                disabled={isUpdating}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Total do Dia</Label>
+                <p className="text-xs text-muted-foreground font-display">Exibe o acumulado do dia no alerta</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_daily_total ?? true}
+                onCheckedChange={() => toggleSetting('show_daily_total')}
+                disabled={isUpdating}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Nome do Método</Label>
+                <p className="text-xs text-muted-foreground font-display">Exibe o nome da estratégia utilizada</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_method_name ?? true}
+                onCheckedChange={() => toggleSetting('show_method_name')}
+                disabled={isUpdating}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium">Mostrar Sequência (Streak)</Label>
+                <p className="text-xs text-muted-foreground font-display">Informa quantos Greens/Reds seguidos</p>
+              </div>
+              <Switch
+                checked={(profile?.notification_settings as any)?.show_streak ?? true}
+                onCheckedChange={() => toggleSetting('show_streak')}
+                disabled={isUpdating}
+              />
+            </div>
+
+             <div className="flex items-center justify-between">
+               <div className="space-y-0.5">
+                 <Label className="text-sm font-medium">Silencioso em Derrotas (Red)</Label>
+                 <p className="text-xs text-muted-foreground font-display">Reduz a vibração/som em operações negativas</p>
+               </div>
+               <Switch
+                 checked={(profile?.notification_settings as any)?.silent_on_loss ?? true}
+                 onCheckedChange={() => toggleSetting('silent_on_loss')}
+                 disabled={isUpdating}
+               />
+             </div>
+
+              <div className="pt-4 border-t border-border/20 space-y-6">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <Eye className="h-4 w-4 text-primary" />
+                    Pré-visualização ao vivo
+                  </div>
+                  
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold font-display">Exemplo: Lucro (Green)</span>
+                      <NotificationPreview 
+                        isProfit={true} 
+                        settings={{
+                          ...((profile?.notification_settings as any) || {
+                            show_profit: true,
+                            show_daily_total: true,
+                            show_streak: true,
+                            show_method_name: true,
+                            silent_on_loss: true,
+                          }),
+                          custom_profit_message: customProfitMessage,
+                          custom_profit_body: customProfitBody,
+                        }} 
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold font-display">Exemplo: Prejuízo (Red)</span>
+                      <NotificationPreview 
+                        isProfit={false} 
+                        settings={{
+                          ...((profile?.notification_settings as any) || {
+                            show_profit: true,
+                            show_daily_total: true,
+                            show_streak: true,
+                            show_method_name: true,
+                            silent_on_loss: true,
+                          }),
+                          custom_loss_message: customLossMessage,
+                          custom_loss_body: customLossBody,
+                        }} 
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+          </CardContent>
+        </Card>
+
       </div>
     </div>
   );
