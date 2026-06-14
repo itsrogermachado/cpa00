@@ -1,67 +1,38 @@
-# Plano de Otimização Mobile - Nova Era Dashboard
+## Situação atual
 
-## ✅ IMPLEMENTADO
+O backend (Lovable Cloud / banco de dados) está, neste momento, **não respondendo a queries** — `select 1` e métricas do DB retornam timeout. O status geral aparece como "healthy", mas a instância de Postgres está sobrecarregada ou em recuperação. Isso explica por que o botão "Entrando..." fica preso: a chamada `auth.signInWithPassword` depende do `auth.users`, e o request fica pendurado sem resposta.
 
-### Fase 1: Menu Lateral Mobile (Drawer)
-- [x] Criado `MobileNav.tsx` com navegação por drawer
-- [x] Menu slide-in da esquerda com todas as seções
-- [x] Links externos (Loja, Proxy) no drawer
-- [x] Toggle de tema e logout integrados
-- [x] Ícone de menu hambúrguer no header
+Isso **não é um bug do código** — mas o app não tem proteção contra esse tipo de cenário, então o usuário fica sem feedback.
 
-### Fase 2: Navegação por Abas
-- [x] Abas desktop mantidas (hidden em mobile)
-- [x] Navegação mobile via drawer
-- [x] Título da seção atual exibido em mobile
+## O que vou fazer
 
-### Fase 3: Página de Login
-- [x] Logo responsivo (h-20 sm:h-24 md:h-28)
-- [x] Padding reduzido (p-5 sm:p-6 md:p-8)
-- [x] Espaçamentos ajustados para mobile
+### 1. Tornar o login resiliente (frontend)
 
-### Fase 4: Header Mobile
-- [x] Menu hambúrguer à esquerda
-- [x] Logo e badge de membership compactos
-- [x] Botão "Nova Operação" proeminente
+Em `src/components/landing/InlineLoginPanel.tsx` (função `handleLogin`):
 
-### Fase 5: Cards de Stats
-- [x] Valores grandes auto-compactados (ex: R$ 10,5k)
-- [x] Fontes responsivas
-- [x] Layout confortável
+- Envolver `signIn(email, password)` em uma `Promise.race` contra um timeout de **15 segundos**.
+- Se o timeout estourar antes da resposta, exibir mensagem amigável no `authError`:
+  > "O servidor está demorando para responder. Tente novamente em alguns instantes."
+- Liberar `isSubmitting` (botão volta para "Entrar") para o usuário poder tentar de novo.
 
-### Fase 6: Tabelas Mobile-First
-- [x] Cards empilhados em mobile (OperationMobileCard)
-- [x] Tabela tradicional apenas em desktop
-- [x] Paginação de 5 itens em mobile vs 10 em desktop
+Aplicar a mesma proteção em `handleSignup` (mesmo arquivo).
 
-### Fase 7: Gráficos/Charts
-- [x] Altura responsiva
-- [x] Fontes menores
-- [x] Margens otimizadas
+### 2. Diagnóstico contínuo (sem código)
 
-### Fase 8: Goals Card
-- [x] Altura scroll aumentada em mobile (250px)
-- [x] Espaçamentos confortáveis
+Depois de aplicar o fix, vou rodar novamente:
+- `supabase--cloud_status`
+- `supabase--read_query` com `select 1`
+- `supabase--db_health`
 
----
+Para confirmar quando o banco voltar a responder e te avisar.
 
-## 📐 Componentes Criados/Modificados
+### 3. Recomendação ao usuário (se a lentidão persistir)
 
-| Componente | Modificação |
-|------------|-------------|
-| `MobileNav.tsx` | NOVO - Menu drawer mobile |
-| `OperationMobileCard.tsx` | NOVO - Card de operação mobile |
-| `DashboardHeader.tsx` | Refatorado para mobile |
-| `Dashboard.tsx` | Navegação controlada + drawer |
-| `OperationsTable.tsx` | View mobile com cards |
-| `StatsCard.tsx` | Auto-compactação de valores |
-| `GoalsCard.tsx` | Altura scroll ajustada |
-| `ProfitEvolutionChart.tsx` | Responsivo |
-| `DateFilter.tsx` | Layout mobile otimizado |
-| `Auth.tsx` | Espaçamentos mobile |
+Se após alguns minutos o problema continuar, indicar:
+- Abrir **Backend → Advanced settings → Upgrade instance** para aumentar a capacidade da instância do Cloud, caso a lentidão seja por carga.
 
----
+## Fora de escopo
 
-## Status: ✅ COMPLETO
-
-Teste no preview mobile para verificar a experiência!
+- Não vou mexer em código de autenticação, RLS, schema ou edge functions.
+- Não vou alterar fluxos do dashboard, notificações ou botão de instalar.
+- Apenas o frontend do painel de login recebe o timeout/feedback.

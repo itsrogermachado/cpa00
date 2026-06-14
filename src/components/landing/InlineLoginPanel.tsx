@@ -80,6 +80,15 @@ export default function InlineLoginPanel({ isOpen, onClose, initialTab = 'login'
     return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
   };
 
+  const withTimeout = <T,>(promise: Promise<T>, ms = 15000): Promise<T> => {
+    return Promise.race([
+      promise,
+      new Promise<T>((_, reject) =>
+        setTimeout(() => reject(new Error('__timeout__')), ms)
+      ),
+    ]);
+  };
+
   // === LOGIN ===
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,11 +101,17 @@ export default function InlineLoginPanel({ isOpen, onClose, initialTab = 'login'
 
     setIsSubmitting(true);
     try {
-      const { error } = await signIn(email, password);
+      const { error } = await withTimeout(signIn(email, password));
       if (error) {
         setAuthError(error.message.includes('Invalid login credentials') ? 'Email ou senha incorretos.' : error.message);
       } else {
         navigate('/dashboard');
+      }
+    } catch (err) {
+      if (err instanceof Error && err.message === '__timeout__') {
+        setAuthError('O servidor está demorando para responder. Tente novamente em alguns instantes.');
+      } else {
+        setAuthError('Erro inesperado ao entrar. Tente novamente.');
       }
     } finally {
       setIsSubmitting(false);
@@ -122,7 +137,9 @@ export default function InlineLoginPanel({ isOpen, onClose, initialTab = 'login'
 
     setIsSubmitting(true);
     try {
-      const { error } = await signUp(signupEmail, signupPassword, signupFullName, signupUsername, signupWhatsapp);
+      const { error } = await withTimeout(
+        signUp(signupEmail, signupPassword, signupFullName, signupUsername, signupWhatsapp)
+      );
       if (error) {
         if (error.message.includes('User already registered')) {
           setAuthError('Este email já está cadastrado.');
@@ -137,10 +154,17 @@ export default function InlineLoginPanel({ isOpen, onClose, initialTab = 'login'
         setSignupFullName(''); setSignupUsername(''); setSignupEmail(''); setSignupWhatsapp('');
         setSignupPassword(''); setSignupConfirmPassword('');
       }
+    } catch (err) {
+      if (err instanceof Error && err.message === '__timeout__') {
+        setAuthError('O servidor está demorando para responder. Tente novamente em alguns instantes.');
+      } else {
+        setAuthError('Erro inesperado ao criar conta. Tente novamente.');
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
+
 
   return (
     <div
