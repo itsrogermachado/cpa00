@@ -1,10 +1,13 @@
 // Custom Service Worker for Web Push Notifications
 // Injected into the Workbox-generated SW via injectManifest strategy.
 
-import { precacheAndRoute } from 'workbox-precaching';
+import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 
-const SW_VERSION = 'v3';
+const SW_VERSION = 'v4';
 
+// Guarda no aparelho os arquivos do app (para abrir rápido e sem internet)
+// e apaga só as cópias de versões ANTIGAS do app.
+cleanupOutdatedCaches();
 // @ts-ignore: __WB_MANIFEST is injected at build time
 precacheAndRoute(self.__WB_MANIFEST || []);
 
@@ -71,17 +74,14 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// --- Install/activate: take over immediately, wipe old caches ---
+// --- Install/activate: a versão nova assume na hora ---
+// Antes, ao ativar, este trecho apagava TODOS os caches, inclusive o que tinha acabado
+// de ser salvo, e o app instalado não abria sem internet. A limpeza das versões antigas
+// agora é feita pelo cleanupOutdatedCaches() lá em cima.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      try {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      } catch (e) {
-        // ignore
-      }
       await self.clients.claim();
       console.log('[sw-push] activated', SW_VERSION);
     })(),

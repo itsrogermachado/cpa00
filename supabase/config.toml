@@ -1,1 +1,10 @@
 project_id = "jcwpzgbaoytqulffkicc"
+
+# Estas duas funções são chamadas pelo PRÓPRIO BANCO (gatilho e agendador), que não tem login de usuário.
+# Por isso não exigem o token de login; a proteção delas é a senha do cofre (cabeçalho x-notify-secret),
+# conferida no início de cada função.
+[functions.notify-team-manager]
+verify_jwt = false
+
+[functions.team-daily-summary]
+verify_jwt = false

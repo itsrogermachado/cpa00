@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, Eye, RefreshCw, Send } from 'lucide-react';
+import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, Eye, RefreshCw, Send, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -58,6 +59,20 @@ export default function Profile() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const push = usePushNotifications();
   const [isTesting, setIsTesting] = useState(false);
+
+  // A pessoa é gestora se tem pelo menos um operador no time.
+  // Só gestor vê os botões de "Alertas do time".
+  const { data: isManager = false } = useQuery({
+    queryKey: ['is-manager', user?.id],
+    queryFn: async () => {
+      const { count } = await supabase
+        .from('team_members')
+        .select('id', { count: 'exact', head: true })
+        .eq('manager_id', user!.id);
+      return (count ?? 0) > 0;
+    },
+    enabled: !!user,
+  });
   const [isForcingUpdate, setIsForcingUpdate] = useState(false);
 
   const handleForceUpdate = async () => {
@@ -201,7 +216,8 @@ export default function Profile() {
       show_method_name: true,
       silent_on_loss: true,
     };
-    updateNotificationSettings({ [key]: !current[key as keyof typeof current] });
+    // Opção que a pessoa nunca mexeu vale "ligada"; então o primeiro clique desliga.
+    updateNotificationSettings({ [key]: !((current as Record<string, unknown>)[key] ?? true) });
   };
 
   const getInitials = () => {
@@ -444,6 +460,52 @@ export default function Profile() {
                  disabled={isUpdating}
                />
              </div>
+
+              {/* Alertas do time: só aparece para quem é gestor (tem pelo menos um operador). */}
+              {isManager && (
+                <div className="pt-4 border-t border-border/20 space-y-6">
+                  <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+                    <Users className="h-4 w-4 text-primary" />
+                    Alertas do time
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-sm font-medium">Operações e cooperações do time</Label>
+                      <p className="text-xs text-muted-foreground font-display">Push quando um operador lança operação, cooperação ou CPA</p>
+                    </div>
+                    <Switch
+                      checked={(profile?.notification_settings as any)?.team_alerts ?? true}
+                      onCheckedChange={() => toggleSetting('team_alerts')}
+                      disabled={isUpdating}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-sm font-medium">Edições e exclusões</Label>
+                      <p className="text-xs text-muted-foreground font-display">Push quando um operador edita ou apaga um lançamento</p>
+                    </div>
+                    <Switch
+                      checked={(profile?.notification_settings as any)?.team_edit_alerts ?? true}
+                      onCheckedChange={() => toggleSetting('team_edit_alerts')}
+                      disabled={isUpdating}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-sm font-medium">Resumo diário do time</Label>
+                      <p className="text-xs text-muted-foreground font-display">Push às 23h com o resultado do dia do time</p>
+                    </div>
+                    <Switch
+                      checked={(profile?.notification_settings as any)?.team_daily_summary ?? true}
+                      onCheckedChange={() => toggleSetting('team_daily_summary')}
+                      disabled={isUpdating}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="pt-4 border-t border-border/20 space-y-6">
                 <div className="space-y-4">

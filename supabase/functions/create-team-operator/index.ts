@@ -79,6 +79,21 @@ serve(async (req: Request): Promise<Response> => {
       },
     });
 
+    // Quem já é operador de algum time não pode montar um time próprio.
+    // Sem isso, um operador criaria "sub-operadores" que nem conseguiria ver na tela.
+    const { data: callerMembership } = await adminClient
+      .from("team_members")
+      .select("id")
+      .eq("operator_id", managerId)
+      .maybeSingle();
+
+    if (callerMembership) {
+      return new Response(
+        JSON.stringify({ error: "Operadores não podem criar outros operadores" }),
+        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
     // Parse request body
     const { email, password, fullName, nickname, username, whatsapp }: CreateOperatorRequest = await req.json();
 
@@ -169,6 +184,12 @@ serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    // Garante que o gestor tenha a linha do time (com o nome "Meu Time" se for o primeiro operador).
+    // Antes isso era feito pelo navegador para qualquer pessoa que abrisse a aba, e enchia a tabela de lixo.
+    await adminClient
+      .from("teams")
+      .upsert({ manager_id: managerId, name: "Meu Time" }, { onConflict: "manager_id", ignoreDuplicates: true });
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -180,10 +201,10 @@ serve(async (req: Request): Promise<Response> => {
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error in create-team-operator:", error);
     return new Response(
-      JSON.stringify({ error: error.message || "Erro interno do servidor" }),
+      JSON.stringify({ error: (error as Error)?.message || "Erro interno do servidor" }),
       { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   }

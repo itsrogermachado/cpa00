@@ -15,6 +15,8 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { usePushNotify } from '@/hooks/usePushNotify';
+import { useTeamActivityAlerts } from '@/hooks/useTeamActivity';
 import { buildNotificationPayload } from '@/lib/notificationCopy';
 
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
@@ -64,10 +66,18 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const push = usePushNotifications();
+  const notify = usePushNotify();
   const [isTestingPush, setIsTestingPush] = useState(false);
 
-  
-  const [currentTab, setCurrentTab] = useState('overview');
+  // Gestor: escuta ao vivo o que os operadores fazem e mostra um aviso na tela,
+  // em qualquer aba do painel.
+  useTeamActivityAlerts();
+
+  // A aba inicial pode vir no endereço (ex.: /dashboard?tab=team),
+  // que é para onde a notificação do time leva quando o gestor toca nela.
+  const [currentTab, setCurrentTab] = useState(
+    () => new URLSearchParams(window.location.search).get('tab') || 'overview',
+  );
   const [operationsSubTab, setOperationsSubTab] = useState<'apostas' | 'coop'>('apostas');
   const [dateRange, setDateRange] = useState({
     start: startOfMonth(new Date()),
@@ -367,9 +377,76 @@ export default function Dashboard() {
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
   const handleDeleteOperation = async (id: string) => {
+    // Guarda o método antes de apagar, para a notificação dizer qual operação saiu.
+    const apagada = allTimeOperations.find(op => op.id === id) ?? operations.find(op => op.id === id);
     const { error } = await deleteOperation(id);
     if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
-    else toast({ title: 'Operação excluída' });
+    else {
+      toast({ title: 'Operação excluída' });
+      notify('op_delete', { methodName: methods.find(m => m.id === apagada?.method_id)?.name });
+    }
+  };
+
+  // Salva uma operação (nova ou editada) e, se deu certo, manda a notificação para o próprio usuário:
+  // Green/Red com o total do dia e a sequência, ou "operação atualizada".
+  // Também avisa quando essa operação fez a pessoa bater uma meta.
+  const handleSubmitOperation = async (data: {
+    method_id: string;
+    invested_amount: number;
+    return_amount: number;
+    operation_date: string;
+    notes?: string;
+  }) => {
+    const editando = editingOperation;
+    const result = editando ? await updateOperation(editando.id, data) : await createOperation(data);
+    if (result.error) return result;
+
+    const lucro = Number(data.return_amount) - Number(data.invested_amount);
+    const methodName = methods.find(m => m.id === data.method_id)?.name;
+
+    if (editando) {
+      notify('op_edit', { methodName, profit: lucro });
+      return result;
+    }
+
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const ehHoje = data.operation_date === today;
+
+    // Sequência: quantas operações seguidas (das mais recentes para trás) tiveram o mesmo resultado
+    // que esta (todas Green ou todas Red), contando com a nova.
+    const ordenadas = [...allTimeOperations].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    let streak = 1;
+    for (const op of ordenadas) {
+      const l = Number(op.return_amount) - Number(op.invested_amount);
+      if ((l >= 0) !== (lucro >= 0)) break;
+      streak++;
+    }
+
+    notify(lucro >= 0 ? 'op_profit' : 'op_loss', {
+      methodName,
+      profit: lucro,
+      dailyTotal: (ehHoje ? todayStats.todayProfit : 0) + lucro,
+      streak,
+    });
+
+    // Meta batida: compara o progresso de antes com o de depois desta operação.
+    // Só vale para operação de hoje (é o que as metas diária, semanal e mensal contam).
+    if (ehHoje && lucro > 0) {
+      const progressoAntes = {
+        daily: goalsProfit.todayProfit,
+        weekly: goalsProfit.weeklyProfit,
+        monthly: goalsProfit.monthlyProfit,
+      };
+      for (const goal of goals) {
+        const antes = progressoAntes[goal.goal_type];
+        const alvo = Number(goal.target_amount);
+        if (antes < alvo && antes + lucro >= alvo) {
+          notify('goal_achieved', { name: goal.title, overflow: antes + lucro - alvo });
+        }
+      }
+    }
+
+    return result;
   };
 
   const handleTestPush = async () => {
@@ -736,10 +813,7 @@ export default function Dashboard() {
           onOpenChange={setOperationDialogOpen}
           operation={editingOperation}
           methods={methods}
-          onSubmit={async (data) => {
-            if (editingOperation) return updateOperation(editingOperation.id, data);
-            return createOperation(data);
-          }}
+          onSubmit={handleSubmitOperation}
           onCreateMethod={createMethod}
           onDeleteMethod={deleteMethod}
         />
@@ -751,7 +825,10 @@ export default function Dashboard() {
           categories={categories}
           onSubmit={async (data) => {
             if (editingExpense) return updateExpense(editingExpense.id, data);
-            return createExpense(data);
+            const result = await createExpense(data);
+            // Gasto novo: notificação silenciosa para o próprio usuário.
+            if (!result.error) notify('expense_create', { amount: data.amount, name: data.description });
+            return result;
           }}
         />
 
@@ -762,7 +839,10 @@ export default function Dashboard() {
           categories={categories}
           onSubmit={async (data) => {
             if (editingOpExpense) return updateOpExpense(editingOpExpense.id, data);
-            return createOpExpense(data);
+            const result = await createOpExpense(data);
+            // Gasto operacional novo: notificação silenciosa para o próprio usuário.
+            if (!result.error) notify('op_expense_create', { amount: data.amount, name: data.description });
+            return result;
           }}
         />
       </div>

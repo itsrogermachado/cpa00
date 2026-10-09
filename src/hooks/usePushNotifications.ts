@@ -76,7 +76,9 @@ export function usePushNotifications() {
         if (!sameKey) {
           try {
             await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
-          } catch {}
+          } catch {
+            // Se não conseguir apagar o registro antigo, segue mesmo assim: ele morre sozinho no próximo envio.
+          }
           await sub.unsubscribe();
           sub = null;
         }
@@ -99,18 +101,36 @@ export function usePushNotifications() {
         return false;
       }
 
-      const { error: upsertError } = await supabase
-        .from('push_subscriptions')
-        .upsert(
+      // Salva a inscrição deste aparelho no banco, em nome do usuário logado.
+      const salvar = (s: PushSubscription) => {
+        const k = s.toJSON().keys;
+        return supabase.from('push_subscriptions').upsert(
           {
             user_id: user.id,
-            endpoint,
-            p256dh,
-            auth,
+            endpoint: s.endpoint,
+            p256dh: k?.p256dh ?? p256dh,
+            auth: k?.auth ?? auth,
             user_agent: navigator.userAgent,
           },
           { onConflict: 'endpoint' }
         );
+      };
+
+      let { error: upsertError } = await salvar(sub);
+
+      // Falhou? O caso comum é este aparelho ainda estar registrado em nome de OUTRA conta
+      // (alguém usou o celular antes e não saiu direito). A regra do banco não deixa
+      // "roubar" o registro de outra pessoa, então cancelamos a inscrição do navegador
+      // e criamos uma nova, que ganha um endereço novo, só desta conta.
+      if (upsertError) {
+        console.warn('[push] subscription save failed, renewing subscription', upsertError);
+        await sub.unsubscribe();
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey.buffer as ArrayBuffer,
+        });
+        ({ error: upsertError } = await salvar(sub));
+      }
 
       if (upsertError) {
         console.error('[push] failed to save subscription', upsertError);

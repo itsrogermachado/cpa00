@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { cancelarPushDoAparelho } from '@/lib/pushDevice';
 
 interface AuthContextType {
   user: User | null;
@@ -96,6 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    // Primeiro desliga as notificações deste aparelho para esta conta (precisa do login ainda).
+    await cancelarPushDoAparelho();
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

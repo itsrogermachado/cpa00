@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTeam } from '@/hooks/useTeam';
+import { TeamActivityCard } from '@/components/dashboard/TeamActivityCard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -71,6 +72,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
     updateNickname,
     updateTeamName,
     refetch,
+    refetchStats,
   } = useTeam(dateRange);
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -427,6 +429,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
 
       {/* Team Members Stats Table */}
       {teamMembers.length > 0 ? (
+        <>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -574,6 +577,17 @@ export function TeamTab({ dateRange }: TeamTabProps) {
             )}
           </CardContent>
         </Card>
+
+        {/* Histórico ao vivo do que os operadores fazem.
+            Quando chega coisa nova, os números de cima são recalculados. */}
+        <TeamActivityCard
+          operators={teamMembers.map((m) => ({
+            id: m.operator_id,
+            name: m.nickname || m.operator_profile?.full_name || m.operator_profile?.email || 'Operador',
+          }))}
+          onNewActivity={refetchStats}
+        />
+        </>
       ) : (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">

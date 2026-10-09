@@ -25,27 +25,28 @@ export function PushPermissionPrompt() {
   const isStandalone =
     typeof window !== 'undefined' &&
     (window.matchMedia('(display-mode: standalone)').matches ||
-      // @ts-ignore
-      window.navigator.standalone === true);
+      // "standalone" só existe no Safari do iPhone (diz se o app está instalado); o TypeScript não conhece.
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true);
   const iosBlocked = isIOS && !isStandalone;
 
+  // Mostra o aviso 1,5 s depois de entrar, uma vez só, quando:
+  // - o navegador aceita notificações e a pessoa ainda não respondeu; ou
+  // - é iPhone/iPad fora do app instalado. Ali o Safari nem oferece notificações,
+  //   então o aviso serve para ensinar a instalar o app na Tela de Início.
   useEffect(() => {
-    if (!user || !isSupported) return;
-    if (permission !== 'default') return;
-    if (hasBeenAsked) return;
-    
+    if (!user || hasBeenAsked) return;
+    const podePedir = isSupported && permission === 'default';
+    if (!podePedir && !iosBlocked) return;
+
     const t = setTimeout(() => setVisible(true), 1500);
     return () => clearTimeout(t);
-  }, [user, isSupported, permission, hasBeenAsked]);
+  }, [user, isSupported, permission, hasBeenAsked, iosBlocked]);
 
   if (!visible || dismissed) return null;
 
   const handleEnable = async () => {
+    // No iPhone fora do app instalado, o próprio aviso já explicou como instalar: só fecha.
     if (iosBlocked) {
-      toast({
-        title: 'Instale o app primeiro',
-        description: 'No iOS, abra o menu Compartilhar e toque em "Adicionar à Tela de Início" para ativar notificações.',
-      });
       dismissPrompt();
       setDismissed(true);
       return;
@@ -89,7 +90,9 @@ export function PushPermissionPrompt() {
               Ativar notificações
             </h4>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-              Receba alertas instantâneos quando suas operações forem registradas, mesmo com o app fechado.
+              {iosBlocked
+                ? 'No iPhone, as notificações só funcionam com o app instalado: toque em Compartilhar e depois em "Adicionar à Tela de Início".'
+                : 'Receba alertas instantâneos quando suas operações forem registradas, mesmo com o app fechado.'}
             </p>
             <div className="flex gap-2 mt-3">
               <Button
@@ -98,7 +101,7 @@ export function PushPermissionPrompt() {
                 disabled={isLoading}
                 className="h-8 text-xs"
               >
-                {isLoading ? 'Ativando...' : 'Ativar'}
+                {isLoading ? 'Ativando...' : iosBlocked ? 'Entendi' : 'Ativar'}
               </Button>
               <Button
                 size="sm"

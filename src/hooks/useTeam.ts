@@ -1,9 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import { localDayStart, localDayEnd } from '@/lib/dateOnly';
+import { chamarFuncao } from '@/lib/rpc';
 
 export interface TeamMember {
   id: string;
@@ -49,6 +49,17 @@ export interface MyTeamInfo {
   }[];
 }
 
+// Formato do que a função do banco get_my_team devolve.
+interface MyTeamRpc {
+  manager_id: string;
+  team_name: string;
+  manager: { full_name: string | null; email: string | null; avatar_url: string | null };
+  teammates: MyTeamInfo['teammates'];
+}
+
+// Hook da aba "Meu Time".
+// Serve para as duas visões: a do gestor (lista e números dos operadores)
+// e a do operador (de qual time ele faz parte e quem são os colegas).
 export function useTeam(dateRange?: { start: Date; end: Date }) {
   const { user } = useAuth();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
@@ -57,37 +68,27 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
   const [teamName, setTeamNameState] = useState('Meu Time');
-  const PAGE_SIZE = 1000;
+  // Número do pedido de estatísticas mais recente.
+  // Se a pessoa trocar o período rápido, uma resposta antiga que chegue atrasada é ignorada.
+  const ultimoPedidoStats = useRef(0);
 
-// Fetch team info from dedicated teams table
+  // Lê o nome do time do gestor.
+  // Não cria mais a linha do time aqui: ela nasce quando o primeiro operador é criado
+  // (função create-team-operator) ou quando o gestor renomeia o time.
   const fetchTeamInfo = useCallback(async () => {
     if (!user) return;
 
-    // Fetch or create team for manager
-    const { data: team, error: teamError } = await supabase
+    const { data: team, error } = await supabase
       .from('teams')
       .select('name')
       .eq('manager_id', user.id)
       .maybeSingle();
 
-    if (teamError) {
-      console.error('Error fetching team:', teamError);
-    }
-
-    if (team) {
-      setTeamNameState(team.name);
-    } else {
-      // Create team row if it doesn't exist (first time manager)
-      const { error: insertError } = await supabase
-        .from('teams')
-        .insert({ manager_id: user.id, name: 'Meu Time' });
-      if (!insertError) {
-        setTeamNameState('Meu Time');
-      }
-    }
+    if (error) console.error('Error fetching team:', error);
+    setTeamNameState(team?.name || 'Meu Time');
   }, [user]);
 
-  // Fetch team members (as manager)
+  // Lê os operadores do time (visão do gestor), já com nome, e-mail e foto de cada um.
   const fetchTeamMembers = useCallback(async () => {
     if (!user) return;
 
@@ -102,243 +103,96 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
       return;
     }
 
-    // Fetch operator profiles
+    // Busca os perfis dos operadores de uma vez só e junta com cada linha do time.
     const operatorIds = data?.map(m => m.operator_id) || [];
-    if (operatorIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, email, avatar_url')
-        .in('id', operatorIds);
+    if (operatorIds.length === 0) {
+      setTeamMembers([]);
+      return;
+    }
 
-      const membersWithProfiles = data?.map(member => ({
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, full_name, email, avatar_url')
+      .in('id', operatorIds);
+
+    setTeamMembers(
+      (data || []).map(member => ({
         ...member,
         operator_profile: profiles?.find(p => p.id === member.operator_id) || undefined,
-      })) || [];
-
-      setTeamMembers(membersWithProfiles);
-    } else {
-      setTeamMembers([]);
-    }
+      })),
+    );
   }, [user]);
 
-  // Fetch info about the team I belong to (as operator)
+  // Lê o time do qual o usuário é OPERADOR (se for).
+  // Usa a função do banco get_my_team, que devolve só nome, apelido e foto dos colegas
+  // (o operador não tem permissão para ler o perfil completo de ninguém).
   const fetchMyTeamInfo = useCallback(async () => {
     if (!user) return;
 
-    // Check if I'm an operator in any team
-    const { data: membership, error } = await supabase
-      .from('team_members')
-      .select('manager_id')
-      .eq('operator_id', user.id)
-      .maybeSingle();
+    const { data, error } = await chamarFuncao<MyTeamRpc>('get_my_team');
 
-    if (error || !membership) {
+    if (error || !data) {
+      if (error) console.error('Error fetching my team:', error);
       setMyTeamInfo(null);
       return;
     }
 
-    // Get team name from teams table
-    const { data: teamData } = await supabase
-      .from('teams')
-      .select('name')
-      .eq('manager_id', membership.manager_id)
-      .maybeSingle();
-
-    // Get manager profile
-    const { data: managerProfile } = await supabase
-      .from('profiles')
-      .select('full_name, email, avatar_url')
-      .eq('id', membership.manager_id)
-      .single();
-
-    // Get all teammates (other operators in the same team)
-    const { data: teammates } = await supabase
-      .from('team_members')
-      .select('operator_id, nickname')
-      .eq('manager_id', membership.manager_id);
-
-    // Get teammate profiles
-    const teammateIds = teammates?.map(t => t.operator_id).filter(id => id !== user.id) || [];
-    let teammateProfiles: { id: string; full_name: string | null; avatar_url: string | null }[] = [];
-    
-    if (teammateIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url')
-        .in('id', teammateIds);
-      teammateProfiles = profiles || [];
-    }
-
     setMyTeamInfo({
-      manager_id: membership.manager_id,
-      manager_profile: managerProfile || undefined,
-      team_name: teamData?.name || 'Meu Time',
-      teammates: teammates
-        ?.filter(t => t.operator_id !== user.id)
-        .map(t => {
-          const profile = teammateProfiles.find(p => p.id === t.operator_id);
-          return {
-            id: t.operator_id,
-            nickname: t.nickname,
-            full_name: profile?.full_name || null,
-            avatar_url: profile?.avatar_url || null,
-          };
-        }) || [],
+      manager_id: data.manager_id,
+      manager_profile: data.manager,
+      team_name: data.team_name,
+      teammates: data.teammates || [],
     });
   }, [user]);
 
-  // Fetch team statistics (for managers)
+  // Calcula os números de cada operador no período (visão do gestor).
+  // A conta inteira é feita no banco (função get_team_stats), com a mesma fórmula do painel,
+  // em vez de o navegador buscar operação por operação.
   const fetchTeamStats = useCallback(async () => {
     if (!user || teamMembers.length === 0) {
       setTeamStats([]);
       return;
     }
 
+    const pedido = ++ultimoPedidoStats.current;
     setIsLoadingStats(true);
 
-    // Build date filter strings
-    const startStr = dateRange ? format(dateRange.start, 'yyyy-MM-dd') : undefined;
-    const endStr = dateRange ? format(dateRange.end, 'yyyy-MM-dd') : undefined;
+    // Sem período escolhido, usa um intervalo que cobre tudo.
+    const startStr = dateRange ? format(dateRange.start, 'yyyy-MM-dd') : '1900-01-01';
+    const endStr = dateRange ? format(dateRange.end, 'yyyy-MM-dd') : '2999-12-31';
 
-    const fetchOperatorOperationTotals = async (operatorId: string) => {
-      let from = 0;
-      let totalOperations = 0;
-      let totalInvested = 0;
-      let totalReturn = 0;
+    const { data, error } = await chamarFuncao<TeamOperatorStats[]>('get_team_stats', {
+      p_manager: user.id,
+      p_start: startStr,
+      p_end: endStr,
+    });
 
-      while (true) {
-        let query = supabase
-          .from('operations')
-          .select('invested_amount, return_amount')
-          .eq('user_id', operatorId);
-        if (startStr) query = query.gte('operation_date', startStr);
-        if (endStr) query = query.lte('operation_date', endStr);
-        const { data, error } = await query
-          .order('operation_date', { ascending: false })
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .range(from, from + PAGE_SIZE - 1);
+    // Chegou uma resposta de um pedido antigo: descarta.
+    if (pedido !== ultimoPedidoStats.current) return;
 
-        if (error) {
-          console.error('Error fetching operator operations:', error);
-          break;
-        }
-
-        const page = data ?? [];
-        totalOperations += page.length;
-        totalInvested += page.reduce((sum, op) => sum + Number(op.invested_amount), 0);
-        totalReturn += page.reduce((sum, op) => sum + Number(op.return_amount), 0);
-
-        if (page.length < PAGE_SIZE) break;
-        from += PAGE_SIZE;
-      }
-
-      return { totalOperations, totalInvested, totalReturn };
-    };
-
-    const fetchOperatorExpenseTotals = async (operatorId: string) => {
-      let from = 0;
-      let totalExpenses = 0;
-
-      while (true) {
-        let query = supabase
-          .from('expenses')
-          .select('amount')
-          .eq('user_id', operatorId);
-        if (startStr) query = query.gte('expense_date', startStr);
-        if (endStr) query = query.lte('expense_date', endStr);
-        const { data, error } = await query
-          .order('expense_date', { ascending: false })
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .range(from, from + PAGE_SIZE - 1);
-
-        if (error) {
-          console.error('Error fetching operator expenses:', error);
-          break;
-        }
-
-        const page = data ?? [];
-        totalExpenses += page.reduce((sum, exp) => sum + Number(exp.amount), 0);
-
-        if (page.length < PAGE_SIZE) break;
-        from += PAGE_SIZE;
-      }
-
-      return { totalExpenses };
-    };
-
-    const fetchOperatorCoopTotals = async (operatorId: string) => {
-      let from = 0;
-      let coopProfit = 0;
-      let cpaProfit = 0;
-
-      while (true) {
-        let query = supabase
-          .from('cooperation_changes')
-          .select('delta, cooperation_id, cooperations(type)')
-          .eq('user_id', operatorId);
-        if (startStr) query = query.gte('created_at', localDayStart(startStr));
-        if (endStr) query = query.lte('created_at', localDayEnd(endStr));
-        const { data, error } = await query
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .range(from, from + PAGE_SIZE - 1);
-
-        if (error) {
-          console.error('Error fetching operator coop changes:', error);
-          break;
-        }
-
-        const page = data ?? [];
-        for (const change of page) {
-          const type = (change.cooperations as any)?.type ?? 'coop';
-          if (type === 'cpa') {
-            cpaProfit += Number(change.delta);
-          } else {
-            coopProfit += Number(change.delta);
-          }
-        }
-
-        if (page.length < PAGE_SIZE) break;
-        from += PAGE_SIZE;
-      }
-
-      return { coopProfit, cpaProfit };
-    };
-
-    const stats = await Promise.all(
-      teamMembers.map(async (member) => {
-        const [opTotals, expTotals, coopTotals] = await Promise.all([
-          fetchOperatorOperationTotals(member.operator_id),
-          fetchOperatorExpenseTotals(member.operator_id),
-          fetchOperatorCoopTotals(member.operator_id),
-        ]);
-
-        const totalProfit = (opTotals.totalReturn - opTotals.totalInvested) + coopTotals.coopProfit + coopTotals.cpaProfit;
-        const netProfit = totalProfit - expTotals.totalExpenses;
-
-        return {
-          operator_id: member.operator_id,
-          nickname: member.nickname,
-          full_name: member.operator_profile?.full_name || null,
-          email: member.operator_profile?.email || null,
-          avatar_url: member.operator_profile?.avatar_url || null,
-          total_operations: opTotals.totalOperations,
-          total_invested: opTotals.totalInvested,
-          total_return: opTotals.totalReturn,
-          total_profit: totalProfit,
-          total_expenses: expTotals.totalExpenses,
-          net_profit: netProfit,
-        };
-      })
-    );
-
-    setTeamStats(stats);
+    if (error) {
+      console.error('Error fetching team stats:', error);
+      toast.error('Erro ao carregar os números do time');
+    } else {
+      // O banco devolve números como texto em alguns casos; aqui viram número de verdade.
+      setTeamStats(
+        (data || []).map(s => ({
+          ...s,
+          total_operations: Number(s.total_operations),
+          total_invested: Number(s.total_invested),
+          total_return: Number(s.total_return),
+          total_profit: Number(s.total_profit),
+          total_expenses: Number(s.total_expenses),
+          net_profit: Number(s.net_profit),
+        })),
+      );
+    }
     setIsLoadingStats(false);
-  }, [user, teamMembers, PAGE_SIZE, dateRange]);
+  }, [user, teamMembers, dateRange]);
 
-  // Create operator account (manager only)
+  // Cria a conta de um operador novo (só o gestor).
+  // Quem faz o trabalho é a função do servidor create-team-operator, que também confere
+  // se o e-mail já existe e se quem pediu não é operador de outro time.
   const createOperator = async (data: {
     email: string;
     password: string;
@@ -350,18 +204,6 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     if (!user) return { error: 'Usuário não autenticado' };
 
     try {
-      // Pre-check: verify if email already exists
-      const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('email', data.email.toLowerCase().trim())
-        .maybeSingle();
-
-      if (existingProfile) {
-        toast.error('Este email já está cadastrado no sistema. Use outro email.');
-        return { error: 'Email já cadastrado' };
-      }
-
       const { data: resData, error: resError } = await supabase.functions.invoke('create-team-operator', {
         body: {
           email: data.email,
@@ -373,9 +215,8 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
         },
       });
 
-      // When the backend returns non-2xx, supabase-js often surfaces a generic error message.
-      // Prefer showing the backend's JSON error when present.
-      const serverMsg = (resData as any)?.error as string | undefined;
+      // Quando o servidor responde com erro, a mensagem dele vem no corpo; mostramos ela.
+      const serverMsg = (resData as { error?: string } | null)?.error;
       if (serverMsg) {
         toast.error(serverMsg);
         return { error: serverMsg };
@@ -388,17 +229,17 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
       }
 
       toast.success('Operador criado com sucesso!');
-      await fetchTeamMembers();
-      return { error: null, operator: (resData as any)?.operator };
-    } catch (error: any) {
+      await Promise.all([fetchTeamMembers(), fetchTeamInfo()]);
+      return { error: null, operator: (resData as { operator?: unknown } | null)?.operator };
+    } catch (error) {
       console.error('Error creating operator:', error);
-      const msg = error?.message || 'Erro ao criar operador';
+      const msg = error instanceof Error ? error.message : 'Erro ao criar operador';
       toast.error(msg);
       return { error: msg };
     }
   };
 
-  // Remove team member
+  // Tira um operador do time (a conta dele continua existindo).
   const removeTeamMember = async (memberId: string) => {
     const { error } = await supabase
       .from('team_members')
@@ -415,7 +256,7 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     await fetchTeamMembers();
   };
 
-  // Update nickname
+  // Troca o apelido de um operador (é a única coluna que o gestor pode mudar).
   const updateNickname = async (memberId: string, nickname: string) => {
     const { error } = await supabase
       .from('team_members')
@@ -432,11 +273,10 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     await fetchTeamMembers();
   };
 
-  // Update team name in dedicated teams table
+  // Renomeia o time. Se a linha do time ainda não existe, ela é criada aqui.
   const updateTeamName = async (newName: string) => {
     if (!user) return;
 
-    // Upsert: update if exists, insert if not
     const { error } = await supabase
       .from('teams')
       .upsert(
@@ -454,7 +294,7 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     toast.success('Nome do time atualizado!');
   };
 
-  // Initial fetch
+  // Ao abrir a aba: carrega nome do time, operadores e o time do qual a pessoa é operadora.
   useEffect(() => {
     if (user) {
       setIsLoading(true);
@@ -464,16 +304,12 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     }
   }, [user, fetchTeamInfo, fetchTeamMembers, fetchMyTeamInfo]);
 
-  // Fetch stats when team members change
+  // Sempre que a lista de operadores ou o período mudar, recalcula os números.
   useEffect(() => {
-    if (teamMembers.length > 0) {
-      fetchTeamStats();
-    } else {
-      setTeamStats([]);
-    }
-  }, [teamMembers, fetchTeamStats]);
+    fetchTeamStats();
+  }, [fetchTeamStats]);
 
-  // Calculate totals
+  // Totais do time inteiro (soma de todos os operadores).
   const teamTotals = {
     totalOperations: teamStats.reduce((sum, s) => sum + s.total_operations, 0),
     totalInvested: teamStats.reduce((sum, s) => sum + s.total_invested, 0),
@@ -495,6 +331,9 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     removeTeamMember,
     updateNickname,
     updateTeamName,
-    refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo()]),
+    // Recalcula só os números (usado quando chega atividade nova de um operador).
+    refetchStats: fetchTeamStats,
+    // "Atualizar": recarrega tudo, inclusive os números.
+    refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo(), fetchTeamStats()]),
   };
 }

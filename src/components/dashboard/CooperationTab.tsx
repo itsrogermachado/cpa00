@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePushNotify } from '@/hooks/usePushNotify';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
@@ -60,6 +61,7 @@ interface CooperationTabProps {
 
 export function CooperationTab({ dateRange }: CooperationTabProps) {
   const { user } = useAuth();
+  const notify = usePushNotify();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -170,6 +172,8 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
           });
           if (changeError) throw changeError;
         }
+        // Devolve o que mudou, para a notificação (onSuccess) saber o valor.
+        return { criado: false, delta };
       } else {
         const typeLabel = recordType === 'cpa' ? 'CPA' : 'Coop';
         const { data: inserted, error } = await supabase.from('cooperations').insert({
@@ -192,9 +196,19 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
           description: `Criação [${typeLabel}]: ${cooperationName || 'Sem nome'}`,
         });
         if (changeError) throw changeError;
+        return { criado: true, delta: total };
       }
     },
-    onSuccess: () => {
+    onSuccess: (resultado) => {
+      // Notificação para o próprio usuário: cooperação/CPA registrada ou atualizada.
+      // Atualização sem mudança de valor não avisa.
+      if (resultado.criado || resultado.delta !== 0) {
+        notify(resultado.criado ? 'coop_create' : 'coop_update', {
+          amount: resultado.delta,
+          name: cooperationName || undefined,
+          type: recordType,
+        });
+      }
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
       queryClient.invalidateQueries({ predicate: (query) => {

@@ -44,6 +44,11 @@ const STREAK_LOSS = (n: number) => `${n} reds seguidos — respira`;
    custom_profit_body?: string;
    custom_loss_message?: string;
    custom_loss_body?: string;
+   // Só para gestores (lidos pelo servidor ao mandar os alertas do time).
+   // Se a pessoa nunca mexeu, valem como ligados.
+   team_alerts?: boolean;
+   team_edit_alerts?: boolean;
+   team_daily_summary?: boolean;
  }
  
 // ---------- Event types ----------
