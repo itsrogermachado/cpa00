@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
       strategies: "injectManifest",
       srcDir: "public",
       filename: "sw-push.js",
-      includeAssets: ["favicon.ico", "robots.txt"],
+      includeAssets: ["favicon.ico", "apple-touch-icon.png", "robots.txt"],
       injectManifest: {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         globPatterns: ["**/*.{js,css,html,ico,png,jpg,svg,woff2}"],
@@ -27,11 +27,14 @@ export default defineConfig(({ mode }) => ({
         enabled: false,
       },
       manifest: {
-        name: "Nova Era",
-        short_name: "Dashboard",
-        description: "Dashboard financeiro Nova Era",
-        theme_color: "#0f172a",
-        background_color: "#0f172a",
+        // Nome que aparece ao instalar o app no celular e embaixo do ícone.
+        name: "00 CPA",
+        short_name: "00 CPA",
+        description: "Dashboard financeiro 00 CPA",
+        lang: "pt-BR",
+        // Mesmo fundo escuro do app (antes era o azul do projeto antigo).
+        theme_color: "#0a0a0a",
+        background_color: "#0a0a0a",
         display: "standalone",
         orientation: "portrait",
         scope: "/",
@@ -47,8 +50,10 @@ export default defineConfig(({ mode }) => ({
             sizes: "512x512",
             type: "image/png",
           },
+          // Ícone "adaptativo" do Android: fundo escuro e logo menor, para não ser cortado
+          // quando o celular recorta o ícone em círculo ou quadrado arredondado.
           {
-            src: "/pwa-512x512.png",
+            src: "/pwa-maskable-512x512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
