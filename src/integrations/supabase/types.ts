@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.4"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -502,6 +502,51 @@ export type Database = {
         }
         Relationships: []
       }
+      team_activity: {
+        Row: {
+          amount: number
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          manager_id: string
+          method_name: string | null
+          operator_id: string
+          operator_name: string | null
+          previous_amount: number | null
+          source_id: string | null
+          title: string
+        }
+        Insert: {
+          amount?: number
+          body?: string
+          created_at?: string
+          id?: string
+          kind: string
+          manager_id: string
+          method_name?: string | null
+          operator_id: string
+          operator_name?: string | null
+          previous_amount?: number | null
+          source_id?: string | null
+          title: string
+        }
+        Update: {
+          amount?: number
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          manager_id?: string
+          method_name?: string | null
+          operator_id?: string
+          operator_name?: string | null
+          previous_amount?: number | null
+          source_id?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
       team_members: {
         Row: {
           created_at: string
@@ -653,15 +698,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      chamar_funcao_notificacao: {
+        Args: { p_corpo: Json; p_funcao: string }
+        Returns: undefined
+      }
       check_product_availability: {
         Args: { product_id: string; requested_quantity?: number }
         Returns: Json
       }
       check_product_stock: { Args: { product_id: string }; Returns: boolean }
+      fmt_brl: { Args: { v: number }; Returns: string }
+      fmt_brl_sinal: { Args: { v: number }; Returns: string }
+      get_my_team: { Args: never; Returns: Json }
       get_product_stock_count: { Args: { product_id: string }; Returns: number }
       get_team_operator_ids: {
         Args: { _manager_id: string }
         Returns: string[]
+      }
+      get_team_stats: {
+        Args: { p_end: string; p_manager: string; p_start: string }
+        Returns: {
+          avatar_url: string
+          email: string
+          full_name: string
+          net_profit: number
+          nickname: string
+          operator_id: string
+          total_expenses: number
+          total_invested: number
+          total_operations: number
+          total_profit: number
+          total_return: number
+        }[]
       }
       has_role: {
         Args: {
@@ -672,6 +740,10 @@ export type Database = {
       }
       is_manager_of: {
         Args: { _manager_id: string; _operator_id: string }
+        Returns: boolean
+      }
+      verificar_segredo_notificacao: {
+        Args: { p_segredo: string }
         Returns: boolean
       }
     }
@@ -693,12 +765,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -722,11 +794,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -747,11 +819,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -772,11 +844,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -789,11 +861,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
