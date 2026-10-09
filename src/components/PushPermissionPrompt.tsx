@@ -14,6 +14,7 @@ export function PushPermissionPrompt() {
     permission,
     hasBeenAsked,
     isLoading,
+    isPreparing,
     subscribe,
     dismissPrompt,
   } = usePushNotifications();
@@ -52,20 +53,22 @@ export function PushPermissionPrompt() {
       return;
     }
 
-    const ok = await subscribe();
-    if (ok) {
+    // Mostra o motivo devolvido pela ativação e mantém o botão disponível se for necessário tentar outro toque.
+    const result = await subscribe();
+    if (result.ok) {
       toast({
         title: 'Notificações ativadas ✅',
         description: 'Você receberá alertas das suas operações.',
       });
+      setDismissed(true);
     } else {
       toast({
         title: 'Não foi possível ativar',
-        description: 'Verifique as permissões do navegador e tente novamente.',
+        description: result.motivo || 'A ativação falhou sem informar o motivo.',
         variant: 'destructive',
+        duration: 15000,
       });
     }
-    setDismissed(true);
   };
 
   const handleDismiss = () => {
@@ -95,13 +98,14 @@ export function PushPermissionPrompt() {
                 : 'Receba alertas instantâneos quando suas operações forem registradas, mesmo com o app fechado.'}
             </p>
             <div className="flex gap-2 mt-3">
+              {/* Aguarda a chave e o app ficarem prontos antes de aceitar o toque de ativação. */}
               <Button
                 size="sm"
                 onClick={handleEnable}
-                disabled={isLoading}
+                disabled={isLoading || (isPreparing && !iosBlocked)}
                 className="h-8 text-xs"
               >
-                {isLoading ? 'Ativando...' : iosBlocked ? 'Entendi' : 'Ativar'}
+                {isLoading ? 'Ativando...' : iosBlocked ? 'Entendi' : isPreparing ? 'Preparando...' : 'Ativar'}
               </Button>
               <Button
                 size="sm"

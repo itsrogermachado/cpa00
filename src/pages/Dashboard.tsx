@@ -453,10 +453,12 @@ export default function Dashboard() {
     if (!user) return;
     setIsTestingPush(true);
     try {
-       if (push.isSupported && (push.permission !== 'granted' || !push.isSubscribed)) {
-         const ok = await push.subscribe();
-         if (!ok) {
-           toast({ title: 'Aviso', description: 'Permissão de notificação não concedida.', variant: 'destructive' });
+       // Confere também o vínculo com esta conta, mesmo quando o navegador já tem uma inscrição.
+       // Se não conseguir ativar, mostra a etapa e o erro antes de tentar enviar a notificação de teste.
+       if (push.isSupported) {
+         const result = await push.subscribe();
+         if (!result.ok) {
+           toast({ title: 'Não foi possível ativar', description: result.motivo, variant: 'destructive', duration: 15000 });
            return;
          }
        }
@@ -567,11 +569,12 @@ export default function Dashboard() {
             {currentTab !== 'comparison' && (
               <DateFilter dateRange={dateRange} onDateRangeChange={setDateRange}>
                 <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
-                  <Button 
+                  {/* Só aceita o clique depois da preparação das notificações. */}
+                  <Button
                     size="sm" 
                     variant="outline" 
                     onClick={handleTestPush}
-                    disabled={isTestingPush}
+                    disabled={isTestingPush || push.isPreparing}
                     className="h-8 text-[10px] sm:text-xs px-2 gap-1 bg-primary/5 border-primary/20 hover:bg-primary/10"
                   >
                     {isTestingPush ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}

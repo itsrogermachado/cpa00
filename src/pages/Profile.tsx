@@ -101,10 +101,11 @@ export default function Profile() {
     if (!user) return;
     setIsTesting(true);
     try {
-       if (push.isSupported && (push.permission !== 'granted' || !push.isSubscribed)) {
-         const ok = await push.subscribe();
-         if (!ok) {
-           toast.error('Permissão de notificação não concedida.');
+       // Confere também o vínculo da inscrição com a conta atual e exibe o motivo exato da falha.
+       if (push.isSupported) {
+         const result = await push.subscribe();
+         if (!result.ok) {
+           toast.error('Não foi possível ativar', { description: result.motivo, duration: 15000 });
            return;
          }
        }
@@ -384,12 +385,13 @@ export default function Profile() {
             </CardTitle>
             <CardDescription className="flex items-center justify-between gap-2">
               Escolha o que deve aparecer nos alertas de operação
+              {/* Só aceita o clique depois da preparação das notificações. */}
               <Button 
                 variant="outline" 
                 size="sm" 
                 className="h-7 text-[10px] gap-1.5 font-semibold uppercase tracking-wider"
                 onClick={handleTestPush}
-                disabled={isTesting}
+                disabled={isTesting || push.isPreparing}
               >
                 {isTesting ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
