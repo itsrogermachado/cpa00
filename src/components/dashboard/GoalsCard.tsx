@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
@@ -6,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Plus, Pencil, Trash2, Check, X, Target } from 'lucide-react';
 import { Goal, GoalType } from '@/hooks/useGoals';
 import { cn } from '@/lib/utils';
+import { useRascunho } from '@/hooks/useRascunho';
 
 interface GoalsCardProps {
   goals: Goal[];
@@ -54,6 +55,20 @@ export function GoalsCard({
   const [newGoal, setNewGoal] = useState<NewGoal | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Rascunho automático da meta nova (um por tipo: diária, semanal, mensal), só enquanto o
+  // formulário está aberto. O que é digitado fica guardado no aparelho e volta se a página recarregar.
+  const rascunho = useRascunho(
+    newGoal ? `meta:nova:${newGoal.type}` : null,
+    newGoal,
+    newGoal ? { type: newGoal.type, title: '', target_amount: '' } : null,
+  );
+
+  // Ao abrir o formulário de meta nova: se há rascunho guardado desse tipo, devolve para os campos.
+  useEffect(() => {
+    const salvo = rascunho.ler();
+    if (salvo) setNewGoal(salvo);
+  }, [rascunho]);
+
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
@@ -80,11 +95,13 @@ export function GoalsCard({
     if (!newGoal || !newGoal.title || !newGoal.target_amount) return;
     
     setIsLoading(true);
-    await onCreate({
+    const { error } = await onCreate({
       title: newGoal.title,
       target_amount: parseFloat(newGoal.target_amount),
       goal_type: newGoal.type,
     });
+    // Meta criada: o rascunho não é mais necessário.
+    if (!error) rascunho.limpar();
     setNewGoal(null);
     setIsLoading(false);
   };
@@ -220,7 +237,8 @@ export function GoalsCard({
           <Button size="sm" variant="ghost" onClick={handleCreate} disabled={isLoading} className="hover:bg-primary/10">
             <Check className="h-4 w-4 text-primary" />
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => setNewGoal(null)} className="hover:bg-muted">
+          {/* Cancelar (X) descarta o rascunho. */}
+          <Button size="sm" variant="ghost" onClick={() => { rascunho.limpar(); setNewGoal(null); }} className="hover:bg-muted">
             <X className="h-4 w-4" />
           </Button>
         </div>

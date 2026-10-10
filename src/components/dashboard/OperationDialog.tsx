@@ -25,6 +25,7 @@ import { CalendarIcon, Plus, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Operation, OperationMethod } from '@/hooks/useOperations';
 import { toast } from 'sonner';
+import { useRascunho } from '@/hooks/useRascunho';
 
 interface OperationDialogProps {
   open: boolean;
@@ -61,21 +62,36 @@ export function OperationDialog({
   const [newMethodName, setNewMethodName] = useState('');
   const [newMethodColor, setNewMethodColor] = useState('#3B82F6');
 
+  // Como o formulário fica sem nada digitado: os dados da operação (ao editar) ou campos vazios (nova).
+  const vazio = operation
+    ? {
+        methodId: operation.method_id || '',
+        investedAmount: String(operation.invested_amount),
+        returnAmount: String(operation.return_amount),
+        data: operation.operation_date,
+        notes: operation.notes || '',
+      }
+    : { methodId: '', investedAmount: '', returnAmount: '', data: format(new Date(), 'yyyy-MM-dd'), notes: '' };
+
+  // Rascunho automático: o que é digitado fica guardado no aparelho enquanto a janela está aberta,
+  // e volta se a página recarregar. Cada operação tem o seu rascunho; "nova" tem um só.
+  const rascunho = useRascunho(
+    open ? `operacao:${operation?.id ?? 'nova'}` : null,
+    { methodId, investedAmount, returnAmount, data: format(date, 'yyyy-MM-dd'), notes },
+    vazio,
+  );
+
+  // Ao abrir a janela: preenche com o rascunho guardado, se houver; senão, com o "vazio" acima.
   useEffect(() => {
-    if (operation) {
-      setMethodId(operation.method_id || '');
-      setInvestedAmount(String(operation.invested_amount));
-      setReturnAmount(String(operation.return_amount));
-      setDate(parseDateOnly(operation.operation_date));
-      setNotes(operation.notes || '');
-    } else {
-      setMethodId('');
-      setInvestedAmount('');
-      setReturnAmount('');
-      setDate(new Date());
-      setNotes('');
-    }
-  }, [operation, open]);
+    if (!open) return;
+    const v = rascunho.ler() ?? vazio;
+    setMethodId(v.methodId);
+    setInvestedAmount(v.investedAmount);
+    setReturnAmount(v.returnAmount);
+    setDate(parseDateOnly(v.data));
+    setNotes(v.notes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- "vazio" é recriado a cada tela; só importa ao abrir
+  }, [operation, open, rascunho]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,6 +108,8 @@ export function OperationDialog({
     setIsSubmitting(false);
 
     if (!error) {
+      // Salvou de verdade: o rascunho não é mais necessário.
+      rascunho.limpar();
       onOpenChange(false);
     }
   };
@@ -283,10 +301,14 @@ export function OperationDialog({
           </div>
 
           <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 pt-4">
+            {/* Cancelar descarta o rascunho. Fechar no X, no Esc ou clicando fora mantém. */}
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => {
+                rascunho.limpar();
+                onOpenChange(false);
+              }}
               className="w-full sm:w-auto"
             >
               Cancelar

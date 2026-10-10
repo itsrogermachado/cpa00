@@ -1,6 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePushNotify } from '@/hooks/usePushNotify';
+import { useRascunho } from '@/hooks/useRascunho';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
@@ -75,6 +76,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   ]);
   const [treasure, setTreasure] = useState(0);
   const [salary, setSalary] = useState(0);
+
 
   // Filter state
   const [filterType, setFilterType] = useState<'all' | RecordType>('all');
@@ -240,7 +242,44 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
     },
   });
 
+  // Como o editor fica sem nada digitado: os dados do registro (ao editar) ou campos vazios (novo).
+  const contaVazia: ChildAccount = { name: '', deposit: 0, withdrawal: 0 };
+  const registroEditado = editingId ? history.find((r) => r.id === editingId) : undefined;
+  const contasDoRegistro = (registroEditado?.child_accounts || []) as ChildAccount[];
+  const vazioDoEditor = registroEditado
+    ? {
+        recordType: registroEditado.type || 'coop',
+        cooperationName: registroEditado.name || '',
+        childAccounts: contasDoRegistro.length > 0 ? contasDoRegistro : [contaVazia],
+        treasure: registroEditado.treasure,
+        salary: registroEditado.salary,
+      }
+    : { recordType: 'coop' as RecordType, cooperationName: '', childAccounts: [contaVazia], treasure: 0, salary: 0 };
+
+  // Rascunho automático do editor (só enquanto ele está aberto): o que é digitado fica guardado
+  // no aparelho e volta se a página recarregar. Cada registro editado tem o seu; "nova" tem um só.
+  const rascunho = useRascunho(
+    isEditing ? `cooperacao:${editingId ?? 'nova'}` : null,
+    { recordType, cooperationName, childAccounts, treasure, salary },
+    vazioDoEditor,
+  );
+
+  // Ao abrir o editor: se há rascunho guardado, devolve para os campos.
+  useEffect(() => {
+    if (!isEditing) return;
+    const salvo = rascunho.ler();
+    if (!salvo) return;
+    setRecordType(salvo.recordType);
+    setCooperationName(salvo.cooperationName);
+    setChildAccounts(salvo.childAccounts);
+    setTreasure(salvo.treasure);
+    setSalary(salvo.salary);
+  }, [isEditing, rascunho]);
+
+  // Fecha o editor e limpa os campos. Usado ao salvar e ao clicar em Cancelar —
+  // nos dois casos o rascunho não serve mais.
   const resetEditor = () => {
+    rascunho.limpar();
     setIsEditing(false);
     setEditingId(null);
     setRecordType('coop');

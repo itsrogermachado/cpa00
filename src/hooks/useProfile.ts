@@ -42,10 +42,13 @@ export function useProfile() {
     setIsLoading(false);
   };
 
-  const updateProfile = async (updates: Partial<Profile>) => {
+  // Salva mudanças no perfil.
+  // Com { silencioso: true } (usado pelo salvamento automático das notificações): não trava os campos
+  // enquanto salva e não mostra o aviso "Perfil atualizado" — só avisa se der erro.
+  const updateProfile = async (updates: Partial<Profile>, opcoes: { silencioso?: boolean } = {}) => {
     if (!user) return { error: new Error('Not authenticated') };
 
-    setIsUpdating(true);
+    if (!opcoes.silencioso) setIsUpdating(true);
     const { error } = await supabase
       .from('profiles')
       .update({ ...updates, updated_at: new Date().toISOString() })
@@ -62,10 +65,12 @@ export function useProfile() {
     }
 
     setProfile((prev) => prev ? { ...prev, ...updates } : null);
-    toast({
-      title: 'Perfil atualizado',
-      description: 'Suas informações foram salvas com sucesso.',
-    });
+    if (!opcoes.silencioso) {
+      toast({
+        title: 'Perfil atualizado',
+        description: 'Suas informações foram salvas com sucesso.',
+      });
+    }
     setIsUpdating(false);
     return { error: null };
   };

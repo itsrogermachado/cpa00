@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { toast } from 'sonner';
+import { useRascunho } from '@/hooks/useRascunho';
 
 type MessageContent = 
   | string 
@@ -290,6 +291,13 @@ export function AiAssistant({ context, embedded = false }: AiAssistantProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  // A mensagem que está sendo escrita para o assistente fica guardada no aparelho até ser enviada:
+  // se a página recarregar, o texto volta para a caixa (sem aviso).
+  const rascunho = useRascunho('assistente', input, '', false);
+  useEffect(() => {
+    const salvo = rascunho.ler();
+    if (salvo) setInput(salvo);
+  }, [rascunho]);
   const [pendingImages, setPendingImages] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);

@@ -14,7 +14,10 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": a versão nova do app fica esperando até a pessoa clicar em "Atualizar"
+      // (aviso em src/components/UpdatePrompt.tsx). Antes era "autoUpdate", que recarregava
+      // a página sozinha assim que uma versão nova era publicada.
+      registerType: "prompt",
       strategies: "injectManifest",
       srcDir: "public",
       filename: "sw-push.js",

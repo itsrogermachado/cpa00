@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Calculator, TrendingUp, Settings, Gift, ChevronDown, Lock, DollarSign, Percent, Copy, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { useRascunho } from '@/hooks/useRascunho';
 import { useDutchingHistory } from '@/hooks/useDutchingHistory';
 import { DutchingHistoryTable } from './DutchingHistoryTable';
 
@@ -53,6 +54,24 @@ export function SurebetCalculator() {
     createEmptyHouse(2),
   ]);
   const [expandedConfigs, setExpandedConfigs] = useState<Set<number>>(new Set());
+
+  // Os valores digitados na calculadora ficam guardados no aparelho: se a página recarregar,
+  // as odds e apostas voltam como estavam (sem aviso, a calculadora só continua de onde parou).
+  const rascunho = useRascunho(
+    'surebet',
+    { numberOfHouses, houses },
+    { numberOfHouses: 2, houses: [createEmptyHouse(1), createEmptyHouse(2)] },
+    false,
+  );
+
+  // Ao abrir a calculadora: traz de volta os valores guardados, se houver.
+  useEffect(() => {
+    const salvo = rascunho.ler();
+    if (salvo) {
+      setNumberOfHouses(salvo.numberOfHouses);
+      setHouses(salvo.houses);
+    }
+  }, [rascunho]);
   const [copiedText, setCopiedText] = useState(false);
   
   const { toast } = useToast();

@@ -1,106 +1,62 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { RefreshCw } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
+
+// Aviso de versão nova do app.
+//
+// Antes: o app procurava versão nova a cada 5 segundos e, quando achava (toda vez que uma versão era
+// publicada), recarregava a página sozinho em 5 segundos. Quem estava digitando perdia tudo — era o
+// "recarrega do nada".
+//
+// Agora:
+// - procura versão nova a cada 30 minutos e quando a pessoa volta para o app;
+// - quando acha, mostra este aviso com o botão "Atualizar" — a página só recarrega se a pessoa clicar;
+// - se a pessoa não clicar, a versão nova entra sozinha da próxima vez que o app for aberto do zero
+//   (depois de fechar todas as abas dele).
+const MEIA_HORA = 30 * 60 * 1000;
 
 export function UpdatePrompt() {
-   const [needsUpdate, setNeedsUpdate] = useState(false);
-   const [countdown, setCountdown] = useState(5);
-  const initialHash = useRef<string | null>(null);
+  const [dispensado, setDispensado] = useState(false);
 
   const {
-    needRefresh: [needRefresh],
+    needRefresh: [temVersaoNova],
     updateServiceWorker,
   } = useRegisterSW({
-    onRegisteredSW(_swUrl, r) {
-      if (r) {
-        r.update();
-        setInterval(() => r.update(), 5 * 1000);
-      }
+    onRegisteredSW(_swUrl, registro) {
+      if (!registro) return;
+      // Pergunta ao servidor se há versão nova: de meia em meia hora...
+      setInterval(() => registro.update(), MEIA_HORA);
+      // ...e sempre que a pessoa volta para o app (troca de aba, desbloqueia o celular).
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') registro.update();
+      });
     },
   });
 
-  // Fast version check: fetch index.html and compare content hash
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-
-    const checkVersion = async () => {
-      try {
-        const res = await fetch('/?_sw-check=' + Date.now(), {
-          cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache' },
-        });
-        const text = await res.text();
-        // Simple hash from script/link tags to detect new builds
-        const scripts = text.match(/src="[^"]+"|href="[^"]+\.css[^"]*"/g)?.join('|') || text.length.toString();
-
-        if (initialHash.current === null) {
-          initialHash.current = scripts;
-        } else if (initialHash.current !== scripts) {
-          setNeedsUpdate(true);
-        }
-      } catch {
-        // Network error, ignore
-      }
-    };
-
-    // First check after 3s, then every 5s
-    const timeout = setTimeout(() => {
-      checkVersion();
-      interval = setInterval(checkVersion, 5 * 1000);
-    }, 3000);
-
-    return () => {
-      clearTimeout(timeout);
-      clearInterval(interval);
-    };
-  }, []);
-
-   const handleUpdate = () => {
-     if (needRefresh) {
-       updateServiceWorker(true);
-     } else {
-       window.location.reload();
-     }
-   };
-
-   const showUpdate = !!(needRefresh || needsUpdate);
-
-   // Force update countdown
-   useEffect(() => {
-     if (showUpdate) {
-       const timer = setInterval(() => {
-         setCountdown((prev) => {
-           if (prev <= 1) {
-             clearInterval(timer);
-             handleUpdate();
-             return 0;
-           }
-           return prev - 1;
-         });
-       }, 1000);
-       return () => clearInterval(timer);
-     }
-   }, [showUpdate]);
-
-  if (!showUpdate) return null;
+  if (!temVersaoNova || dispensado) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] animate-in slide-in-from-bottom-4 fade-in duration-300">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[9999] w-[calc(100%-2rem)] max-w-sm animate-in slide-in-from-bottom-4 fade-in duration-300">
       <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-primary/30 bg-card shadow-lg shadow-primary/10 backdrop-blur-md">
-        <RefreshCw className="h-4 w-4 text-primary animate-spin-slow shrink-0" />
-         <div className="flex flex-col">
-           <span className="text-sm font-medium text-foreground">
-             Nova atualização disponível!
-           </span>
-           <span className="text-[10px] text-muted-foreground font-display">
-             Reiniciando em {countdown}s para aplicar...
-           </span>
-         </div>
+        <RefreshCw className="h-4 w-4 text-primary shrink-0" />
+        <div className="flex flex-col flex-1 min-w-0">
+          <span className="text-sm font-medium text-foreground">Nova versão disponível</span>
+          <span className="text-[11px] text-muted-foreground">Atualize quando terminar o que está fazendo.</span>
+        </div>
+        {/* Só recarrega quando a pessoa pede. */}
         <button
-          onClick={handleUpdate}
+          onClick={() => updateServiceWorker(true)}
           className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
         >
           Atualizar
+        </button>
+        {/* Esconde o aviso; a versão nova entra na próxima vez que o app abrir. */}
+        <button
+          onClick={() => setDispensado(true)}
+          aria-label="Fechar aviso"
+          className="p-1 rounded-md text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <X className="h-4 w-4" />
         </button>
       </div>
     </div>

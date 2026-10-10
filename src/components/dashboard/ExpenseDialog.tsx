@@ -23,6 +23,7 @@ import {
 import { CalendarIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Expense, ExpenseCategory } from '@/hooks/useExpenses';
+import { useRascunho } from '@/hooks/useRascunho';
 
 interface ExpenseDialogProps {
   open: boolean;
@@ -50,19 +51,33 @@ export function ExpenseDialog({
   const [date, setDate] = useState<Date>(new Date());
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Como o formulário fica sem nada digitado: os dados do gasto (ao editar) ou campos vazios (novo).
+  const vazio = expense
+    ? {
+        categoryId: expense.category_id || '',
+        description: expense.description,
+        amount: String(expense.amount),
+        data: expense.expense_date,
+      }
+    : { categoryId: '', description: '', amount: '', data: format(new Date(), 'yyyy-MM-dd') };
+
+  // Rascunho automático: o que é digitado fica guardado no aparelho e volta se a página recarregar.
+  const rascunho = useRascunho(
+    open ? `gasto:${expense?.id ?? 'novo'}` : null,
+    { categoryId, description, amount, data: format(date, 'yyyy-MM-dd') },
+    vazio,
+  );
+
+  // Ao abrir a janela: preenche com o rascunho guardado, se houver; senão, com o "vazio" acima.
   useEffect(() => {
-    if (expense) {
-      setCategoryId(expense.category_id || '');
-      setDescription(expense.description);
-      setAmount(String(expense.amount));
-      setDate(parseDateOnly(expense.expense_date));
-    } else {
-      setCategoryId('');
-      setDescription('');
-      setAmount('');
-      setDate(new Date());
-    }
-  }, [expense, open]);
+    if (!open) return;
+    const v = rascunho.ler() ?? vazio;
+    setCategoryId(v.categoryId);
+    setDescription(v.description);
+    setAmount(v.amount);
+    setDate(parseDateOnly(v.data));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- "vazio" é recriado a cada tela; só importa ao abrir
+  }, [expense, open, rascunho]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +93,8 @@ export function ExpenseDialog({
     setIsSubmitting(false);
 
     if (!error) {
+      // Salvou de verdade: o rascunho não é mais necessário.
+      rascunho.limpar();
       onOpenChange(false);
     }
   };
@@ -163,10 +180,14 @@ export function ExpenseDialog({
           </div>
 
           <div className="flex justify-end gap-3 pt-4">
+            {/* Cancelar descarta o rascunho. Fechar no X, no Esc ou clicando fora mantém. */}
             <Button
               type="button"
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={() => {
+                rascunho.limpar();
+                onOpenChange(false);
+              }}
             >
               Cancelar
             </Button>

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { cancelarPushDoAparelho } from '@/lib/pushDevice';
+import { apagarRascunhosDoUsuario } from '@/lib/rascunho';
 
 interface AuthContextType {
   user: User | null;
@@ -25,8 +26,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         setSession(session);
-        setUser(session?.user ?? null);
-        
+        // Toda vez que a pessoa volta para a aba ou para o app, a biblioteca de login avisa
+        // "SIGNED_IN" de novo, com uma cópia nova do mesmo usuário. Antes, essa cópia nova
+        // fazia o painel inteiro achar que o usuário tinha mudado e recarregar tudo, com
+        // tela de "carregando" (parecia que a página tinha recarregado sozinha).
+        // Agora: se é a mesma pessoa, mantém o usuário que já estava na tela.
+        // Só troca quando muda a pessoa ou quando os dados dela foram editados (USER_UPDATED).
+        const novo = session?.user ?? null;
+        setUser((atual) =>
+          atual && novo && atual.id === novo.id && event !== 'USER_UPDATED' ? atual : novo,
+        );
+
         if (session?.user) {
           setTimeout(() => {
             checkAdminRole(session.user.id);
@@ -39,7 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      setUser(session?.user ?? null);
+      // Mesma regra de cima: não troca o usuário por uma cópia dele mesmo.
+      const novo = session?.user ?? null;
+      setUser((atual) => (atual && novo && atual.id === novo.id ? atual : novo));
       
       if (session?.user) {
         checkAdminRole(session.user.id);
@@ -99,6 +111,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     // Primeiro desliga as notificações deste aparelho para esta conta (precisa do login ainda).
     await cancelarPushDoAparelho();
+    // Apaga os rascunhos de formulário desta conta guardados no aparelho.
+    if (user) apagarRascunhosDoUsuario(user.id);
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);

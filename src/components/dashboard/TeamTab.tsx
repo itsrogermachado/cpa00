@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTeam } from '@/hooks/useTeam';
+import { useRascunho } from '@/hooks/useRascunho';
 import { TeamActivityCard } from '@/components/dashboard/TeamActivityCard';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -91,6 +92,22 @@ export function TeamTab({ dateRange }: TeamTabProps) {
   const [editingTeamName, setEditingTeamName] = useState(false);
   const [newTeamName, setNewTeamName] = useState(teamName);
 
+  // Rascunho automático do cadastro de operador (só enquanto a janela está aberta).
+  // A senha NUNCA vai para o rascunho: fica guardado no aparelho só o resto dos dados.
+  const operadorVazio = { email: '', password: '', fullName: '', nickname: '', username: '', whatsapp: '' };
+  const rascunho = useRascunho(
+    createDialogOpen ? 'operador:novo' : null,
+    { ...newOperator, password: '' },
+    operadorVazio,
+  );
+
+  // Ao abrir a janela: se há rascunho guardado, devolve os dados (mantendo a senha que já estiver digitada).
+  useEffect(() => {
+    if (!createDialogOpen) return;
+    const salvo = rascunho.ler();
+    if (salvo) setNewOperator((atual) => ({ ...salvo, password: atual.password }));
+  }, [createDialogOpen, rascunho]);
+
   const handleCreateOperator = async () => {
     if (!newOperator.email.trim() || !newOperator.password || !newOperator.fullName.trim() || !newOperator.username.trim() || !newOperator.whatsapp.trim()) {
       return;
@@ -108,6 +125,8 @@ export function TeamTab({ dateRange }: TeamTabProps) {
     setIsCreating(false);
 
     if (!result.error) {
+      // Operador criado: o rascunho não é mais necessário.
+      rascunho.limpar();
       setNewOperator({ email: '', password: '', fullName: '', nickname: '', username: '', whatsapp: '' });
       setCreateDialogOpen(false);
     }
@@ -346,7 +365,14 @@ export function TeamTab({ dateRange }: TeamTabProps) {
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
+                {/* Cancelar descarta o rascunho. Fechar no X, no Esc ou clicando fora mantém. */}
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    rascunho.limpar();
+                    setCreateDialogOpen(false);
+                  }}
+                >
                   Cancelar
                 </Button>
                 <Button 

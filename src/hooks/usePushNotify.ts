@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
  import { useProfile } from '@/hooks/useProfile';
-import { buildNotificationPayload, NotifCtx, NotifEvent, NotificationSettings } from '@/lib/notificationCopy';
+import { avisoLigado, buildNotificationPayload, NotifCtx, NotifEvent, NotificationSettings } from '@/lib/notificationCopy';
 
 /**
  * Fire-and-forget push notification helper.
@@ -17,6 +17,8 @@ export function usePushNotify() {
   return useCallback(
     (event: NotifEvent, ctx: NotifCtx) => {
       if (!user) return;
+      // A pessoa desligou este tipo de aviso no Perfil: não envia.
+      if (!avisoLigado(profile?.notification_settings as NotificationSettings | null, event)) return;
       try {
          const payload = buildNotificationPayload(
            event, 

@@ -3,7 +3,7 @@
 
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 
-const SW_VERSION = 'v4';
+const SW_VERSION = 'v5';
 
 // Guarda no aparelho os arquivos do app (para abrir rápido e sem internet)
 // e apaga só as cópias de versões ANTIGAS do app.
@@ -74,11 +74,17 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// --- Install/activate: a versão nova assume na hora ---
-// Antes, ao ativar, este trecho apagava TODOS os caches, inclusive o que tinha acabado
-// de ser salvo, e o app instalado não abria sem internet. A limpeza das versões antigas
-// agora é feita pelo cleanupOutdatedCaches() lá em cima.
-self.addEventListener('install', () => self.skipWaiting());
+// --- Versão nova: espera a pessoa pedir ---
+// Antes, a versão nova assumia assim que era baixada e a página recarregava sozinha.
+// Agora ela fica esperando até o app mandar a mensagem SKIP_WAITING, o que acontece quando
+// a pessoa clica em "Atualizar" (ou quando o app acabou de abrir). Enquanto isso, a versão
+// antiga continua funcionando normalmente, com os próprios arquivos guardados.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+// Ao ativar, assume o controle das abas abertas. A limpeza das versões antigas é feita pelo
+// cleanupOutdatedCaches() lá em cima (antes este trecho apagava TODOS os caches e o app
+// instalado não abria sem internet).
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
