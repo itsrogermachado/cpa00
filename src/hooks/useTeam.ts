@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { format } from 'date-fns';
+import { FinancialPeriod, periodBounds, businessDate } from '@/lib/financialPeriod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -60,13 +60,14 @@ interface MyTeamRpc {
 // Hook da aba "Meu Time".
 // Serve para as duas visões: a do gestor (lista e números dos operadores)
 // e a do operador (de qual time ele faz parte e quem são os colegas).
-export function useTeam(dateRange?: { start: Date; end: Date }) {
+export function useTeam(dateRange?: FinancialPeriod) {
   const { user } = useAuth();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [myTeamInfo, setMyTeamInfo] = useState<MyTeamInfo | null>(null);
   const [teamStats, setTeamStats] = useState<TeamOperatorStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingStats, setIsLoadingStats] = useState(false);
+  const [statsError, setStatsError] = useState(false);
   const [teamName, setTeamNameState] = useState('Meu Time');
   // Número do pedido de estatísticas mais recente.
   // Se a pessoa trocar o período rápido, uma resposta antiga que chegue atrasada é ignorada.
@@ -149,17 +150,19 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
   // A conta inteira é feita no banco (função get_team_stats), com a mesma fórmula do painel,
   // em vez de o navegador buscar operação por operação.
   const fetchTeamStats = useCallback(async () => {
+    const pedido = ++ultimoPedidoStats.current;
     if (!user || teamMembers.length === 0) {
       setTeamStats([]);
+      setIsLoadingStats(false);
+      setStatsError(false);
       return;
     }
-
-    const pedido = ++ultimoPedidoStats.current;
     setIsLoadingStats(true);
+    setStatsError(false);
 
     // Sem período escolhido, usa um intervalo que cobre tudo.
-    const startStr = dateRange ? format(dateRange.start, 'yyyy-MM-dd') : '1900-01-01';
-    const endStr = dateRange ? format(dateRange.end, 'yyyy-MM-dd') : '2999-12-31';
+    const { start: startStr, end } = periodBounds(dateRange);
+    const endStr = end || businessDate();
 
     const { data, error } = await chamarFuncao<TeamOperatorStats[]>('get_team_stats', {
       p_manager: user.id,
@@ -172,6 +175,7 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
 
     if (error) {
       console.error('Error fetching team stats:', error);
+      setStatsError(true);
       toast.error('Erro ao carregar os números do time');
     } else {
       // O banco devolve números como texto em alguns casos; aqui viram número de verdade.
@@ -327,6 +331,7 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     teamName,
     isLoading,
     isLoadingStats,
+    statsError,
     createOperator,
     removeTeamMember,
     updateNickname,
@@ -337,3 +342,4 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo(), fetchTeamStats()]),
   };
 }
+

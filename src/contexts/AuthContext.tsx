@@ -19,7 +19,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [roleUserId, setRoleUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -37,13 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           atual && novo && atual.id === novo.id && event !== 'USER_UPDATED' ? atual : novo,
         );
 
-        if (session?.user) {
-          setTimeout(() => {
-            checkAdminRole(session.user.id);
-          }, 0);
-        } else {
-          setIsAdmin(false);
-        }
+        if (!session?.user) setIsAdmin(false);
       }
     );
 
@@ -53,30 +48,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const novo = session?.user ?? null;
       setUser((atual) => (atual && novo && atual.id === novo.id ? atual : novo));
       
-      if (session?.user) {
-        checkAdminRole(session.user.id);
-      }
-      
-      setIsLoading(false);
-    });
+      setSessionLoading(false);
+    }).catch(() => setSessionLoading(false));
 
     return () => subscription.unsubscribe();
   }, []);
 
-  const checkAdminRole = async (userId: string) => {
-    const { data, error } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', userId)
-      .eq('role', 'admin')
-      .maybeSingle();
-    
-    if (!error && data) {
-      setIsAdmin(true);
-    } else {
+  // Refreshes of the same session do not repeat the role query. Ignore
+  // responses from a previous account before changing the current role.
+  useEffect(() => {
+    const userId = user?.id;
+    if (!userId) {
       setIsAdmin(false);
+      setRoleUserId(null);
+      return;
     }
-  };
+    let cancelled = false;
+    setIsAdmin(false);
+    const loadRole = async () => {
+      try {
+        const { data, error } = await supabase.from('user_roles')
+          .select('role').eq('user_id', userId).eq('role', 'admin').maybeSingle();
+        if (!cancelled) setIsAdmin(!error && !!data);
+      } catch {
+        if (!cancelled) setIsAdmin(false);
+      } finally {
+        if (!cancelled) setRoleUserId(userId);
+      }
+    };
+    void loadRole();
+    return () => { cancelled = true; };
+  }, [user?.id]);
+  const isLoading = sessionLoading || (!!user && roleUserId !== user.id);
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -133,3 +136,4 @@ export function useAuth() {
   }
   return context;
 }
+

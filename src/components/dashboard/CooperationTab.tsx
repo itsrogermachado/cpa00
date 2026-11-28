@@ -1,3 +1,6 @@
+import { FinancialPeriod, businessDate, periodBounds } from '@/lib/financialPeriod';
+import { useCooperationLedger } from '@/hooks/useCooperationLedger';
+import { chamarFuncao } from '@/lib/rpc';
 import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePushNotify } from '@/hooks/usePushNotify';
@@ -11,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { fetchAllPages } from '@/lib/fetchAllPages';
 import {
   Plus,
   Trash2,
@@ -24,7 +28,6 @@ import {
   Pencil,
   ChevronDown,
   ChevronUp,
-  Eye,
   Clock,
   Target,
   Filter,
@@ -57,7 +60,7 @@ const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 interface CooperationTabProps {
-  dateRange?: { start: Date; end: Date };
+  dateRange?: FinancialPeriod;
 }
 
 export function CooperationTab({ dateRange }: CooperationTabProps) {
@@ -82,124 +85,74 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   const [filterType, setFilterType] = useState<'all' | RecordType>('all');
 
   // Fetch history
-  const { data: history = [], isLoading } = useQuery({
+  const { data: history = [], isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useQuery({
     queryKey: ['cooperations', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: async ({ signal }) => {
+      const data = await fetchAllPages((from, to) => supabase
         .from('cooperations')
         .select('*')
         .eq('user_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map((d: any) => ({ ...d, type: d.type || 'coop' })) as CooperationRecord[];
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to)
+        .abortSignal(signal));
+      return data.map((d: any) => ({ ...d, type: d.type || 'coop' })) as CooperationRecord[];
     },
     enabled: !!user,
   });
 
-  // Fetch change history
-  const { data: changesMap = {} } = useQuery({
-    queryKey: ['cooperation-changes', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cooperation_changes')
-        .select('*')
-        .eq('user_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      const map: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
-      for (const change of data ?? []) {
-        const cid = (change as any).cooperation_id;
-        if (!map[cid]) map[cid] = [];
-        map[cid].push(change as any);
-      }
-      return map;
-    },
-    enabled: !!user,
-  });
+  const ledger = useCooperationLedger();
+  const refetchChanges = ledger.refetch;
+  const changesMap = useMemo(() => {
+    const map: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
+    for (const change of ledger.data) {
+      (map[change.cooperation_id] ??= []).push(change);
+    }
+    return map;
+  }, [ledger.data]);
+  const isLoading = historyLoading || ledger.isLoading;
+  const hasError = historyError || ledger.isError;
 
-  // Filter changes by date range for display purposes
   const filteredChangesMap = useMemo(() => {
-    if (!dateRange) return changesMap;
-    const startStr = format(dateRange.start, 'yyyy-MM-dd');
-    const endStr = format(dateRange.end, 'yyyy-MM-dd');
-    const result: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
+    const { start, end } = periodBounds(dateRange);
+    const result: typeof changesMap = {};
     for (const [cid, changes] of Object.entries(changesMap)) {
       const filtered = changes.filter(c => {
-        const changeDate = format(new Date(c.created_at), 'yyyy-MM-dd');
-        return changeDate >= startStr && changeDate <= endStr;
+        const day = businessDate(new Date(c.created_at));
+        return (!start || day >= start) && (!end || day <= end);
       });
       if (filtered.length > 0) result[cid] = filtered;
     }
     return result;
   }, [changesMap, dateRange]);
 
-  // IDs of cooperations with activity in date range
-  const activeCoopIds = useMemo(() => new Set(Object.keys(filteredChangesMap)), [filteredChangesMap]);
-
-  // Date-filtered history
   const dateFilteredHistory = useMemo(() => {
-    if (!dateRange) return history;
-    return history.filter(r => activeCoopIds.has(r.id));
-  }, [history, dateRange, activeCoopIds]);
+    const { start, end } = periodBounds(dateRange);
+    return history.filter(record => {
+      const created = businessDate(new Date(record.created_at));
+      if (end && created > end) return false;
+      // The complete historical list includes records with no movements yet.
+      return !start || created >= start || !!filteredChangesMap[record.id]?.length;
+    });
+  }, [history, dateRange, filteredChangesMap]);
 
   // Save mutation
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const salaryValue = recordType === 'cpa' ? 0 : salary;
-      const total = childAccountsTotal + treasure + salaryValue;
-      if (editingId) {
-        const currentRecord = history.find(r => r.id === editingId);
-        const previousTotal = currentRecord ? currentRecord.total : 0;
-        const delta = total - previousTotal;
-
-        const { error } = await supabase.from('cooperations').update({
-          name: cooperationName,
-          type: recordType,
-          child_accounts: childAccounts as any,
-          treasure,
-          salary: salaryValue,
-          total,
-          previous_total: previousTotal,
-        }).eq('id', editingId);
-        if (error) throw error;
-
-        if (delta !== 0) {
-          const typeLabel = recordType === 'cpa' ? 'CPA' : 'Coop';
-          const { error: changeError } = await supabase.from('cooperation_changes').insert({
-            cooperation_id: editingId,
-            user_id: user!.id,
-            delta,
-            new_total: total,
-            description: `Atualização [${typeLabel}]: ${cooperationName || 'Sem nome'}`,
-          });
-          if (changeError) throw changeError;
-        }
-        // Devolve o que mudou, para a notificação (onSuccess) saber o valor.
-        return { criado: false, delta };
-      } else {
-        const typeLabel = recordType === 'cpa' ? 'CPA' : 'Coop';
-        const { data: inserted, error } = await supabase.from('cooperations').insert({
-          user_id: user!.id,
-          name: cooperationName,
-          type: recordType,
-          child_accounts: childAccounts as any,
-          treasure,
-          salary: salaryValue,
-          total,
-          previous_total: 0,
-        }).select('id').single();
-        if (error) throw error;
-
-        const { error: changeError } = await supabase.from('cooperation_changes').insert({
-          cooperation_id: inserted.id,
-          user_id: user!.id,
-          delta: total,
-          new_total: total,
-          description: `Criação [${typeLabel}]: ${cooperationName || 'Sem nome'}`,
-        });
-        if (changeError) throw changeError;
-        return { criado: true, delta: total };
-      }
+      const { data, error } = await chamarFuncao<Array<{ created: boolean; delta: number; total: number }>>(
+        'save_cooperation_record', {
+          p_id: editingId,
+          p_name: cooperationName,
+          p_type: recordType,
+          p_child_accounts: childAccounts,
+          p_treasure: treasure,
+          p_salary: recordType === 'cpa' ? 0 : salary,
+        },
+      );
+      if (error) throw error;
+      const result = data?.[0];
+      if (!result) throw new Error('O registro não foi confirmado pelo banco');
+      return { criado: result.created, delta: Number(result.delta), total: Number(result.total) };
     },
     onSuccess: (resultado) => {
       // Notificação para o próprio usuário: cooperação/CPA registrada ou atualizada.
@@ -207,16 +160,14 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       if (resultado.criado || resultado.delta !== 0) {
         notify(resultado.criado ? 'coop_create' : 'coop_update', {
           amount: resultado.delta,
+          total: resultado.total,
           name: cooperationName || undefined,
           type: recordType,
         });
       }
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ predicate: (query) => {
-        const key = query.queryKey[0] as string;
-        return key === 'cooperations-total' || key === 'cooperations-changes-typed' || key === 'cooperations-active-deposits';
-      }});
+      queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });
       toast({ title: editingId ? 'Registro atualizado!' : 'Registro salvo com sucesso!' });
       resetEditor();
     },
@@ -234,10 +185,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ predicate: (query) => {
-        const key = query.queryKey[0] as string;
-        return key === 'cooperations-total' || key === 'cooperations-changes-typed' || key === 'cooperations-active-deposits';
-      }});
+      queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });
       toast({ title: 'Registro excluído' });
     },
   });
@@ -323,27 +271,32 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   const grandTotal = childAccountsTotal + treasure + salaryValue;
 
   // Pagination & expand state
-  const ITEMS_PER_PAGE = 5;
-  const [showAll, setShowAll] = useState(false);
+  const ITEMS_PER_PAGE = 20;
+  const [requestedPage, setRequestedPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filteredHistory = useMemo(() => {
     const base = dateFilteredHistory;
     return filterType === 'all' ? base : base.filter(r => r.type === filterType);
   }, [dateFilteredHistory, filterType]);
-  const visibleHistory = showAll ? filteredHistory : filteredHistory.slice(0, ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(filteredHistory.length / ITEMS_PER_PAGE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const pageStart = (currentPage - 1) * ITEMS_PER_PAGE;
+  const visibleHistory = filteredHistory.slice(pageStart, pageStart + ITEMS_PER_PAGE);
+  useEffect(() => { setRequestedPage(1); }, [dateRange, filterType]);
+
 
   // Compute summary from deltas in the date range
   const coopDeltaTotal = useMemo(() => {
     let coop = 0, cpa = 0;
     for (const record of dateFilteredHistory) {
       const changes = filteredChangesMap[record.id] || [];
-      const delta = changes.reduce((s, c) => s + Number(c.delta), 0);
+      const delta = !dateRange || dateRange.allTime ? Number(record.total) : changes.reduce((s, c) => s + Number(c.delta), 0);
       if (record.type === 'cpa') cpa += delta;
       else coop += delta;
     }
     return { coop, cpa, overall: coop + cpa };
-  }, [dateFilteredHistory, filteredChangesMap]);
+  }, [dateFilteredHistory, filteredChangesMap, dateRange]);
 
   const typeBadge = (type: RecordType) => (
     <Badge
@@ -557,7 +510,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       </div>
 
       {/* Summary cards */}
-      {!isLoading && dateFilteredHistory.length > 0 && (
+      {!isLoading && !hasError && dateFilteredHistory.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Card className="border-success/20 bg-success/5 backdrop-blur">
             <CardContent className="py-3 px-4">
@@ -587,7 +540,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       )}
 
       {/* Filter */}
-      {!isLoading && dateFilteredHistory.length > 0 && (
+      {!isLoading && !hasError && dateFilteredHistory.length > 0 && (
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <div className="flex gap-1">
@@ -610,6 +563,15 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
         <div className="flex items-center justify-center py-12">
           <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : hasError ? (
+        <Card className="border-destructive/30">
+          <CardContent className="py-6 text-center space-y-2">
+            <p className="text-sm text-destructive">Não foi possível carregar todo o histórico.</p>
+            <Button variant="outline" size="sm" onClick={() => { void Promise.all([refetchHistory(), refetchChanges()]); }}>
+              Tentar novamente
+            </Button>
+          </CardContent>
+        </Card>
       ) : filteredHistory.length === 0 ? (
         <Card className="border-border/50 bg-card/80 backdrop-blur">
           <CardContent className="py-12 text-center">
@@ -756,15 +718,15 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
           })}
 
           {filteredHistory.length > ITEMS_PER_PAGE && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full gap-2"
-              onClick={() => setShowAll(!showAll)}
-            >
-              <Eye className="h-4 w-4" />
-              {showAll ? `Mostrar apenas ${ITEMS_PER_PAGE}` : `Ver todas (${filteredHistory.length})`}
-            </Button>
+            <div className="flex items-center justify-between gap-2">
+              <Button variant="outline" size="sm" disabled={currentPage === 1}
+                onClick={() => setRequestedPage(currentPage - 1)}>Anterior</Button>
+              <span className="text-xs text-muted-foreground">
+                {pageStart + 1}–{Math.min(pageStart + ITEMS_PER_PAGE, filteredHistory.length)} de {filteredHistory.length}
+              </span>
+              <Button variant="outline" size="sm" disabled={currentPage === totalPages}
+                onClick={() => setRequestedPage(currentPage + 1)}>Próxima</Button>
+            </div>
           )}
         </div>
       )}
@@ -773,3 +735,4 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
 }
 
 export default CooperationTab;
+

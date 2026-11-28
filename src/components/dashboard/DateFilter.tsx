@@ -1,4 +1,4 @@
-import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, subYears, startOfWeek, endOfWeek, addDays, subDays, addWeeks, subWeeks, addMonths, subMonths } from 'date-fns';
+import { format, startOfMonth, endOfMonth, startOfDay, endOfDay, startOfWeek, endOfWeek, addDays, subDays, addWeeks, subWeeks, addMonths, subMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -6,10 +6,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMemo } from 'react';
+import { FinancialPeriod } from '@/lib/financialPeriod';
 
 interface DateFilterProps {
-  dateRange: { start: Date; end: Date };
-  onDateRangeChange: (range: { start: Date; end: Date }) => void;
+  dateRange: FinancialPeriod;
+  onDateRangeChange: (range: FinancialPeriod) => void;
   children?: React.ReactNode;
 }
 
@@ -36,7 +37,7 @@ export function DateFilter({ dateRange, onDateRangeChange, children }: DateFilte
   };
 
   const setAllTime = () => {
-    onDateRangeChange({ start: subYears(new Date(), 10), end: endOfDay(new Date()) });
+    onDateRangeChange({ start: new Date(1900, 0, 1), end: endOfDay(new Date()), allTime: true });
   };
 
   // --- detect active period ---
@@ -44,6 +45,8 @@ export function DateFilter({ dateRange, onDateRangeChange, children }: DateFilte
     const s = format(dateRange.start, 'yyyy-MM-dd');
     const e = format(dateRange.end, 'yyyy-MM-dd');
     const now = new Date();
+
+    if (dateRange.allTime) return 'all';
 
     // today
     const todayStr = format(now, 'yyyy-MM-dd');
@@ -61,9 +64,6 @@ export function DateFilter({ dateRange, onDateRangeChange, children }: DateFilte
     const ms = format(startOfMonth(dateRange.start), 'yyyy-MM-dd');
     const me = format(endOfMonth(dateRange.start), 'yyyy-MM-dd');
     if (s === ms && e === me) return 'month';
-
-    // all time
-    if (s === format(subYears(now, 10), 'yyyy-MM-dd')) return 'all';
 
     return 'custom';
   }, [dateRange]);
@@ -168,14 +168,14 @@ export function DateFilter({ dateRange, onDateRangeChange, children }: DateFilte
               )}
             >
               <CalendarIcon className="h-3.5 w-3.5 md:h-4 md:w-4" />
-              {format(dateRange.start, "dd/MM/yy", { locale: ptBR })}
+              {dateRange.allTime ? 'Desde o início' : format(dateRange.start, 'dd/MM/yy', { locale: ptBR })}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
             <Calendar
               mode="single"
               selected={dateRange.start}
-              onSelect={(date) => date && onDateRangeChange({ ...dateRange, start: date })}
+              onSelect={(date) => date && onDateRangeChange({ ...dateRange, start: date, allTime: false })}
               locale={ptBR}
             />
           </PopoverContent>
@@ -201,7 +201,7 @@ export function DateFilter({ dateRange, onDateRangeChange, children }: DateFilte
             <Calendar
               mode="single"
               selected={dateRange.end}
-              onSelect={(date) => date && onDateRangeChange({ ...dateRange, end: date })}
+              onSelect={(date) => date && onDateRangeChange({ ...dateRange, end: date, allTime: false })}
               locale={ptBR}
             />
           </PopoverContent>
@@ -212,3 +212,4 @@ export function DateFilter({ dateRange, onDateRangeChange, children }: DateFilte
     </div>
   );
 }
+

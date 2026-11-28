@@ -1,7 +1,9 @@
-import { useState, useEffect, useMemo } from 'react';
-import { format } from 'date-fns';
+import { useEffect, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { businessDate, FinancialPeriod, periodBounds } from '@/lib/financialPeriod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { fetchAllPages } from '@/lib/fetchAllPages';
 
 export interface OperationalExpense {
   id: string;
@@ -19,35 +21,37 @@ export interface OperationalExpense {
 }
 
 export function isOpExpenseEffective(expense: OperationalExpense): boolean {
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = businessDate();
   return expense.expense_date <= today;
 }
 
-export function useOperationalExpenses(dateRange?: { start: Date; end: Date }) {
-  const [expenses, setExpenses] = useState<OperationalExpense[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const { user } = useAuth();
+const EMPTY_EXPENSES: OperationalExpense[] = [];
 
-  const fetchExpenses = async () => {
-    if (!user) return;
-    setIsLoading(true);
-
-    let query = supabase
-      .from('operational_expenses')
-      .select('*, category:expense_categories(id, name, color)')
-      .eq('user_id', user.id)
-      .order('expense_date', { ascending: false })
-      .order('created_at', { ascending: false });
-
-    if (dateRange) {
-      query = query
-        .gte('expense_date', format(dateRange.start, 'yyyy-MM-dd'))
-        .lte('expense_date', format(dateRange.end, 'yyyy-MM-dd'));
-    }
-
-    const { data, error } = await query;
-    if (!error && data) setExpenses(data as OperationalExpense[]);
-    setIsLoading(false);
+export function useOperationalExpenses(dateRange?: FinancialPeriod) {
+  const { user, isLoading: authLoading } = useAuth();
+  const actorId = user?.id;
+  const queryClient = useQueryClient();
+  const { start, end } = periodBounds(dateRange);
+  const today = businessDate();
+  const expensesQuery = useQuery({
+    queryKey: ['operational-expenses', actorId, start, end],
+    enabled: !!actorId && !authLoading,
+    queryFn: ({ signal }) => fetchAllPages((from, to) => {
+      let query = supabase.from('operational_expenses')
+        .select('*, category:expense_categories(id, name, color)')
+        .eq('user_id', actorId!)
+        .order('expense_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false });
+      if (start) query = query.gte('expense_date', start);
+      if (end) query = query.lte('expense_date', end);
+      return query.range(from, to).abortSignal(signal);
+    }),
+  });
+  const expenses = (expensesQuery.data ?? EMPTY_EXPENSES) as OperationalExpense[];
+  const invalidateExpenses = () => {
+    void queryClient.invalidateQueries({ queryKey: ['operational-expenses', actorId] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
   };
 
   const createExpense = async (expense: { category_id: string; description: string; amount: number; expense_date: string }) => {
@@ -55,7 +59,7 @@ export function useOperationalExpenses(dateRange?: { start: Date; end: Date }) {
     const { error } = await supabase
       .from('operational_expenses')
       .insert({ ...expense, user_id: user.id });
-    if (!error) fetchExpenses();
+    if (!error) invalidateExpenses();
     return { error };
   };
 
@@ -64,7 +68,7 @@ export function useOperationalExpenses(dateRange?: { start: Date; end: Date }) {
       .from('operational_expenses')
       .update(expense)
       .eq('id', id);
-    if (!error) fetchExpenses();
+    if (!error) invalidateExpenses();
     return { error };
   };
 
@@ -73,20 +77,35 @@ export function useOperationalExpenses(dateRange?: { start: Date; end: Date }) {
       .from('operational_expenses')
       .delete()
       .eq('id', id);
-    if (!error) fetchExpenses();
+    if (!error) invalidateExpenses();
     return { error };
   };
 
   useEffect(() => {
-    if (user) fetchExpenses();
-  }, [user, dateRange]);
+    if (!actorId || authLoading) return;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const channel = supabase.channel(`operational-expenses-realtime:${actorId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'operational_expenses' }, payload => {
+        const changed = (payload.new as { user_id?: string })?.user_id ?? (payload.old as { user_id?: string })?.user_id;
+        if (changed && changed !== actorId) return;
+        if (refreshTimer) clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          void queryClient.invalidateQueries({ queryKey: ['operational-expenses', actorId] });
+          void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
+        }, 250);
+      }).subscribe();
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      void supabase.removeChannel(channel);
+    };
+  }, [actorId, authLoading, queryClient]);
 
   const effectiveExpenses = useMemo(() => {
-    const today = format(new Date(), 'yyyy-MM-dd');
     return expenses.filter(e => e.expense_date <= today);
-  }, [expenses]);
+  }, [expenses, today]);
 
   const total = useMemo(() => effectiveExpenses.reduce((s, e) => s + Number(e.amount), 0), [effectiveExpenses]);
 
-  return { expenses, effectiveExpenses, total, isLoading, createExpense, updateExpense, deleteExpense, refetch: fetchExpenses };
+  return { expenses, effectiveExpenses, total, isLoading: authLoading || expensesQuery.isLoading, isFetching: expensesQuery.isFetching, isError: expensesQuery.isError, createExpense, updateExpense, deleteExpense, refetch: expensesQuery.refetch };
 }
+

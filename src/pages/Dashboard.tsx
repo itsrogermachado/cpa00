@@ -1,8 +1,10 @@
-import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { startOfMonth, endOfMonth, startOfWeek, format } from 'date-fns';
-import { localDayStart, localDayEnd } from '@/lib/dateOnly';
+import { FinancialPeriod, filterByPeriod, businessDate } from '@/lib/financialPeriod';
+import { useFinancialSummary } from '@/hooks/useFinancialSummary';
+import { useCooperationLedger } from '@/hooks/useCooperationLedger';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOperations, Operation } from '@/hooks/useOperations';
@@ -34,7 +36,6 @@ import { OperationalExpenseDialog } from '@/components/dashboard/OperationalExpe
 
 import { UpcomingExpensesCard } from '@/components/dashboard/UpcomingExpensesCard';
 import { GoalsCard } from '@/components/dashboard/GoalsCard';
-import { ComparisonTab } from '@/components/dashboard/ComparisonTab';
 import { AiAssistant } from '@/components/dashboard/AiAssistant';
 
 import { ExpenseCategoryManager } from '@/components/dashboard/ExpenseCategoryManager';
@@ -43,6 +44,7 @@ import { ResultsHeatmap } from '@/components/dashboard/ResultsHeatmap';
 import { DashboardWelcomeSplash } from '@/components/dashboard/DashboardWelcomeSplash';
 
 // Lazy load heavy/less-used tabs
+const ComparisonTab = lazy(() => import('@/components/dashboard/ComparisonTab').then(m => ({ default: m.ComparisonTab })));
 const AdminIndividualTab = lazy(() => import('@/components/dashboard/AdminIndividualTab').then(m => ({ default: m.AdminIndividualTab })));
 const AdminGlobalTab = lazy(() => import('@/components/dashboard/AdminGlobalTab').then(m => ({ default: m.AdminGlobalTab })));
 const SurebetCalculator = lazy(() => import('@/components/dashboard/SurebetCalculator').then(m => ({ default: m.SurebetCalculator })));
@@ -79,164 +81,67 @@ export default function Dashboard() {
     () => new URLSearchParams(window.location.search).get('tab') || 'overview',
   );
   const [operationsSubTab, setOperationsSubTab] = useState<'apostas' | 'coop'>('apostas');
-  const [dateRange, setDateRange] = useState({
+  const [dateRange, setDateRange] = useState<FinancialPeriod>({
     start: startOfMonth(new Date()),
     end: endOfMonth(new Date()),
   });
 
-  const { operations, methods, isLoading: opsLoading, createOperation, updateOperation, deleteOperation, createMethod, deleteMethod } = useOperations(dateRange);
-  // All-time operations for streak, heatmap & goals (single query instead of 3)
-  const { operations: allTimeOperations } = useOperations();
-
-  // Derive goals-period operations from allTimeOperations client-side (saves 1 DB query + 1 realtime channel)
+  // One complete, cached history per data source. Changing the period only
+  // filters existing rows, instead of reloading the entire history twice.
+  const { operations: allTimeOperations, methods, isLoading: opsLoading, isError: opsError, refetch: refetchOperations, createOperation, updateOperation, deleteOperation, createMethod, deleteMethod } = useOperations();
+  const operations = useMemo(() => filterByPeriod(allTimeOperations, op => op.operation_date, dateRange), [allTimeOperations, dateRange]);
   const goalsOperations = useMemo(() => {
     const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd');
     const monthEnd = format(endOfMonth(new Date()), 'yyyy-MM-dd');
     return allTimeOperations.filter(op => op.operation_date >= monthStart && op.operation_date <= monthEnd);
   }, [allTimeOperations]);
   const { profile } = useProfile();
-  const { expenses, effectiveExpenses, upcomingExpenses, categories, isLoading: expLoading, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses(dateRange);
-  const { expenses: allTimeExpenses } = useExpenses();
+  const { expenses: allTimeExpenses, upcomingExpenses, categories, isLoading: expLoading, isError: expError, refetch: refetchExpenses, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses();
+  const expenses = useMemo(() => filterByPeriod(allTimeExpenses, exp => exp.expense_date, dateRange), [allTimeExpenses, dateRange]);
   const { goals, createGoal, updateGoal, deleteGoal } = useGoals();
-  const { expenses: opExpenses, total: opTotal, isLoading: opExpLoading, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(dateRange);
+  const { expenses: allTimeOpExpenses, isLoading: opExpLoading, isError: opExpError, refetch: refetchOpExpenses, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses();
+  const opExpenses = useMemo(() => filterByPeriod(allTimeOpExpenses, exp => exp.expense_date, dateRange), [allTimeOpExpenses, dateRange]);
 
-  // Fetch ALL cooperation changes for the heatmap
-  const { data: allTimeCoopChanges = [] } = useQuery({
-    queryKey: ['cooperations-changes-all', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cooperation_changes')
-        .select('delta, created_at')
-        .eq('user_id', user!.id);
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: !!user,
-  });
-
-  // Fetch cooperation changes with type info, filtered by date range
-  const { data: coopChangesWithType = [] } = useQuery({
-    queryKey: ['cooperations-changes-typed', user?.id, format(dateRange.start, 'yyyy-MM-dd'), format(dateRange.end, 'yyyy-MM-dd')],
-    queryFn: async () => {
-      const startStr = format(dateRange.start, 'yyyy-MM-dd');
-      const endStr = format(dateRange.end, 'yyyy-MM-dd');
-      const { data, error } = await supabase
-        .from('cooperation_changes')
-        .select('delta, cooperation_id, cooperations:cooperation_id(type)')
-        .eq('user_id', user!.id)
-        .gte('created_at', localDayStart(startStr))
-        .lte('created_at', localDayEnd(endStr));
-      if (error) throw error;
-      return (data ?? []) as Array<{ delta: number; cooperation_id: string; cooperations: { type: string } | null }>;
-    },
-    enabled: !!user,
-  });
-
-  // ──────────────────────────────────────────────────────────
-  // COOPERATION TOTAL = net sum of ALL deltas in the period.
-  // Feeds into Lucro Bruto (financial result of partnerships).
-  // ──────────────────────────────────────────────────────────
-  const cooperationTotal = useMemo(() => {
-    return coopChangesWithType.reduce((sum, r) => sum + Number(r.delta), 0);
-  }, [coopChangesWithType]);
-
-  // IDs of cooperations that had meaningful (non-zero delta) activity in the period
-  // Only include cooperations whose NET delta in the period is non-zero
-  const activeCoopIds = useMemo(() => {
-    const netByCoopId = new Map<string, number>();
-    coopChangesWithType.forEach(c => {
-      netByCoopId.set(c.cooperation_id, (netByCoopId.get(c.cooperation_id) || 0) + Number(c.delta));
+  const ledger = useCooperationLedger();
+  const allTimeCoopChanges = ledger.data;
+  const goalsCoopChanges = useMemo(() => {
+    const start = format(startOfMonth(new Date()), 'yyyy-MM-dd');
+    const end = format(endOfMonth(new Date()), 'yyyy-MM-dd');
+    return allTimeCoopChanges.filter(c => {
+      const day = businessDate(new Date(c.created_at));
+      return day >= start && day <= end;
     });
-    return [...netByCoopId.entries()].filter(([, net]) => net !== 0).map(([id]) => id);
-  }, [coopChangesWithType]);
+  }, [allTimeCoopChanges]);
 
-  // Fetch child_accounts deposits from cooperations active in the period
-  const { data: activeCoopRecords = [] } = useQuery({
-    queryKey: ['cooperations-active-deposits', user?.id, activeCoopIds.join(',')],
-    queryFn: async () => {
-      if (activeCoopIds.length === 0) return [];
-      const { data, error } = await supabase
-        .from('cooperations')
-        .select('id, child_accounts')
-        .eq('user_id', user!.id)
-        .in('id', activeCoopIds);
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: !!user && activeCoopIds.length > 0,
-  });
+  const summaryQuery = useFinancialSummary(dateRange);
+  const summary = summaryQuery.data?.[0];
+  const summaryReady = !!summary && !summaryQuery.isError;
 
-  // Sum deposits from child accounts of active cooperations
-  const coopDepositsTotal = useMemo(() => {
-    return activeCoopRecords.reduce((sum, record) => {
-      const accounts = (record.child_accounts || []) as Array<{ deposit?: number }>;
-      return sum + accounts.reduce((s, a) => s + (Number(a.deposit) || 0), 0);
-    }, 0);
-  }, [activeCoopRecords]);
-
-  
-
-  // Fetch cooperation changes for goals calculation (always current month)
-  const { data: goalsCoopChanges = [] } = useQuery({
-    queryKey: ['cooperations-goals-changes', user?.id],
-    queryFn: async () => {
-      const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd');
-      const monthEnd = format(endOfMonth(new Date()), 'yyyy-MM-dd');
-      const { data, error } = await supabase
-        .from('cooperation_changes')
-        .select('delta, created_at')
-        .eq('user_id', user!.id)
-        .gte('created_at', localDayStart(monthStart))
-        .lte('created_at', localDayEnd(monthEnd));
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: !!user,
-  });
-
-  // Realtime subscription for cooperation_changes → invalidate coop queries instantly
+  // Keep all cooperation views and financial totals synchronized without
+  // reopening a subscription each time a date filter changes.
   useEffect(() => {
-    if (!user) return;
-
+    if (!user?.id) return;
+    const actorId = user.id;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-
-    const channel = supabase
-      .channel(`coop-realtime:${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'cooperation_changes' }, (payload) => {
-        const changedUserId =
-          (payload.new as { user_id?: string } | null)?.user_id ??
-          (payload.old as { user_id?: string } | null)?.user_id;
-        if (changedUserId && changedUserId !== user.id) return;
-        if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => {
-          queryClient.invalidateQueries({ predicate: (q) => {
-            const key = q.queryKey[0] as string;
-            return key.startsWith('cooperations');
-          }});
-        }, 250);
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'cooperations' }, (payload) => {
-        const changedUserId =
-          (payload.new as { user_id?: string } | null)?.user_id ??
-          (payload.old as { user_id?: string } | null)?.user_id;
-        if (changedUserId && changedUserId !== user.id) return;
-        if (refreshTimer) clearTimeout(refreshTimer);
-        refreshTimer = setTimeout(() => {
-          queryClient.invalidateQueries({ predicate: (q) => {
-            const key = q.queryKey[0] as string;
-            return key.startsWith('cooperations');
-          }});
-        }, 250);
-      })
+    const refresh = (payload: { new: unknown; old: unknown }) => {
+      const changed = (payload.new as { user_id?: string })?.user_id ?? (payload.old as { user_id?: string })?.user_id;
+      if (!isAdmin && changed && changed !== actorId) return;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        void queryClient.invalidateQueries({ queryKey: ['cooperation-changes', actorId] });
+        void queryClient.invalidateQueries({ queryKey: ['cooperations', actorId] });
+        void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
+      }, 250);
+    };
+    const channel = supabase.channel(`coop-realtime:${actorId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cooperation_changes' }, refresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cooperations' }, refresh)
       .subscribe();
-
     return () => {
       if (refreshTimer) clearTimeout(refreshTimer);
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
-  }, [user, queryClient]);
-
-
+  }, [user?.id, isAdmin, queryClient]);
 
   // Admin global data - only fetch when needed (tabs fetch internally)
 
@@ -251,42 +156,27 @@ export default function Dashboard() {
   const [showWelcomeSplash, setShowWelcomeSplash] = useState(true);
 
   const isNewUser = useMemo(() => {
-    return operations.length === 0;
-  }, [operations]);
+    return !opsLoading && allTimeOperations.length === 0;
+  }, [opsLoading, allTimeOperations]);
 
-  const handleWelcomeSplashFinish = () => {
-    setShowWelcomeSplash(false);
-  };
+  const handleWelcomeSplashFinish = useCallback(() => setShowWelcomeSplash(false), []);
 
   const handleSignOut = async () => {
     await signOut();
     navigate('/auth');
   };
 
-  // ──────────────────────────────────────────────────────────
-  // FINANCIAL FORMULAS
-  //
-  // Investido     = invested_amount das operações
-  //               + depósitos em contas filhas das coops ativas no período.
-  //
-  // Lucro Bruto   = (retorno - investido_ops) + deltas líquidos de coop.
-  //                 Nota: depósitos NÃO subtraem do lucro — são capital alocado.
-  //
-  // Lucro Líquido = Lucro Bruto - Gastos - Gastos Operacionais.
-  //
-  // ROI           = (Lucro Bruto / Investido) × 100.
-  // ──────────────────────────────────────────────────────────
-  const opsInvested = operations.reduce((sum, op) => sum + Number(op.invested_amount), 0);
-  const totalInvested = opsInvested + coopDepositsTotal;
-  const totalReturn = operations.reduce((sum, op) => sum + Number(op.return_amount), 0);
-  const profit = (totalReturn - opsInvested) + cooperationTotal;    // Lucro Bruto
-  const totalExpenses = effectiveExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
-  const netBalance = profit - totalExpenses - opTotal;              // Lucro Líquido
+  // Currency totals are computed once by the database, independent of list pagination.
+  const totalInvested = summary?.total_invested ?? 0;
+  const profit = summary?.gross_profit ?? 0;
+  const totalExpenses = summary?.expenses ?? 0;
+  const opTotal = summary?.operational_expenses ?? 0;
+  const netBalance = summary?.net_profit ?? 0;
 
   // Calculate today's stats (from filtered operations)
   const todayStats = useMemo(() => {
-    const today = format(new Date(), 'yyyy-MM-dd');
-    const todayOps = operations.filter(op => op.operation_date === today);
+    const today = businessDate();
+    const todayOps = allTimeOperations.filter(op => op.operation_date === today);
     
     const todayInvested = todayOps.reduce((sum, op) => sum + Number(op.invested_amount), 0);
     const todayReturn = todayOps.reduce((sum, op) => sum + Number(op.return_amount), 0);
@@ -296,7 +186,7 @@ export default function Dashboard() {
       todayProfit,
       todayOperations: todayOps.length,
     };
-  }, [operations]);
+  }, [allTimeOperations]);
 
   // Calculate goals profit using goalsOperations + cooperation changes (always current month)
   const goalsProfit = useMemo(() => {
@@ -312,7 +202,7 @@ export default function Dashboard() {
     const todayInvested = todayOps.reduce((sum, op) => sum + Number(op.invested_amount), 0);
     const todayReturn = todayOps.reduce((sum, op) => sum + Number(op.return_amount), 0);
     const todayCoopDelta = goalsCoopChanges
-      .filter(c => format(new Date(c.created_at), 'yyyy-MM-dd') === todayStr)
+      .filter(c => businessDate(new Date(c.created_at)) === todayStr)
       .reduce((sum, c) => sum + Number(c.delta), 0);
     const todayProfit = todayReturn - todayInvested + todayCoopDelta;
 
@@ -324,7 +214,7 @@ export default function Dashboard() {
     const weekReturn = weekOps.reduce((sum, op) => sum + Number(op.return_amount), 0);
     const weekCoopDelta = goalsCoopChanges
       .filter(c => {
-        const d = format(new Date(c.created_at), 'yyyy-MM-dd');
+        const d = businessDate(new Date(c.created_at));
         return d >= weekStartStr && d <= todayStr;
       })
       .reduce((sum, c) => sum + Number(c.delta), 0);
@@ -346,8 +236,9 @@ export default function Dashboard() {
   const topMethods = useMemo(() => {
     const profitByMethod: Record<string, { name: string; profit: number }> = {};
     
+    const methodById = new Map(methods.map(method => [method.id, method]));
     operations.forEach(op => {
-      const method = methods.find(m => m.id === op.method_id);
+      const method = methodById.get(op.method_id);
       if (method) {
         if (!profitByMethod[method.id]) {
           profitByMethod[method.id] = { name: method.name, profit: 0 };
@@ -367,11 +258,11 @@ export default function Dashboard() {
     totalProfit: profit,
     totalExpenses,
     netBalance,
-    operationsCount: operations.length,
+    operationsCount: summary?.operations_count ?? operations.length,
     todayProfit: todayStats.todayProfit,
     weeklyProfit: goalsProfit.weeklyProfit,
     topMethods,
-  }), [profit, totalExpenses, netBalance, operations.length, todayStats.todayProfit, goalsProfit.weeklyProfit, topMethods]);
+  }), [profit, totalExpenses, netBalance, summary?.operations_count, operations.length, todayStats.todayProfit, goalsProfit.weeklyProfit, topMethods]);
 
 
   const formatCurrency = (value: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -409,7 +300,7 @@ export default function Dashboard() {
       return result;
     }
 
-    const today = format(new Date(), 'yyyy-MM-dd');
+    const today = businessDate();
     const ehHoje = data.operation_date === today;
 
     // Sequência: quantas operações seguidas (das mais recentes para trás) tiveram o mesmo resultado
@@ -565,7 +456,7 @@ export default function Dashboard() {
           
           <div className="flex-1 relative flex flex-col min-w-0 overflow-hidden">
 
-          <main className="flex-1 p-2 sm:p-3 md:p-4 lg:p-5 space-y-2 md:space-y-3 overflow-auto">
+          <main className="flex-1 p-2 sm:p-3 md:p-4 lg:p-5 pb-28 sm:pb-28 md:pb-28 lg:pb-28 space-y-2 md:space-y-3 overflow-auto">
             {currentTab !== 'comparison' && (
               <DateFilter dateRange={dateRange} onDateRangeChange={setDateRange}>
                 <div className="flex items-center gap-1.5 sm:gap-2 ml-auto">
@@ -580,14 +471,14 @@ export default function Dashboard() {
                     {isTestingPush ? <Loader2 className="h-3 w-3 animate-spin" /> : <Send className="h-3 w-3" />}
                     Testar Realtime
                   </Button>
-                  <AiAssistant context={aiContext} embedded />
+                  {summaryReady && <AiAssistant context={aiContext} embedded />}
                 </div>
 
               </DateFilter>
             )}
             {currentTab === 'comparison' && (
               <div className="flex items-center gap-1.5 sm:gap-2 justify-end">
-                <AiAssistant context={aiContext} embedded />
+                {summaryReady && <AiAssistant context={aiContext} embedded />}
               </div>
             )}
 
@@ -605,6 +496,15 @@ export default function Dashboard() {
               </span>
             </div>
 
+            {(opsError || expError || opExpError || ledger.isError) &&
+              ['overview', 'comparison', 'my-operations', 'my-expenses'].includes(currentTab) && (
+                <div className="rounded-lg border border-destructive/30 p-3 text-sm" role="alert">
+                  Parte do histórico não foi carregada.
+                  <Button variant="outline" size="sm" className="ml-2" onClick={() => {
+                    void Promise.all([refetchOperations(), refetchExpenses(), refetchOpExpenses(), ledger.refetch()]);
+                  }}>Tentar novamente</Button>
+                </div>
+            )}
             {/* Content based on current tab */}
             {/* Overview Tab */}
             {currentTab === 'overview' && (
@@ -624,7 +524,16 @@ export default function Dashboard() {
                   />
                 </div>
                 
-                {/* Stats row */}
+                {summaryQuery.isError ? (
+                  <div className="rounded-lg border border-destructive/30 p-3 text-sm" role="alert">
+                    Não foi possível carregar o resumo financeiro.
+                    <Button variant="outline" size="sm" className="ml-2" onClick={() => void summaryQuery.refetch()}>Tentar novamente</Button>
+                  </div>
+                ) : !summaryReady ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label="Carregando totais">
+                    {Array.from({ length: 6 }, (_, index) => <div key={index} className="h-24 rounded-xl bg-muted/40 animate-pulse" />)}
+                  </div>
+                ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 lg:gap-2">
                   <StatsCard 
                     title="Lucro Bruto" 
@@ -669,14 +578,23 @@ export default function Dashboard() {
                   />
                 </div>
 
+                )}
+                {summaryReady && summaryQuery.isFetching && (
+                  <p className="text-xs text-muted-foreground" role="status">Atualizando valores…</p>
+                )}
+                {summaryReady && (summary?.history_mismatches ?? 0) > 0 && (
+                  <p className="text-xs text-muted-foreground">Alguns registros antigos têm histórico incompleto. O Total considera os valores atuais salvos.</p>
+                )}
+
                 {/* Main content: Heatmap + ProfitByMethod + Goals/Expenses */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
                   <ResultsHeatmap 
                     operations={allTimeOperations} 
                     coopChanges={allTimeCoopChanges}
                     expenses={allTimeExpenses}
+                     operationalExpenses={allTimeOpExpenses}
                   />
-                  <ProfitByMethodCard operations={operations} methods={methods} coopChanges={coopChangesWithType} />
+                  {summaryReady && !opsLoading && !opsError && <ProfitByMethodCard operations={operations} methods={methods} summary={summary} />}
                   <div className="space-y-2 lg:col-span-2 xl:col-span-1">
                     <GoalsCard
                       goals={goals}
@@ -724,7 +642,7 @@ export default function Dashboard() {
                 {operationsSubTab === 'apostas' && (
                   <OperationsTable
                     operations={operations}
-                    isLoading={opsLoading}
+                    isLoading={opsLoading || opsError}
                     onAdd={() => { setEditingOperation(null); setOperationDialogOpen(true); }}
                     onEdit={(op) => { setEditingOperation(op); setOperationDialogOpen(true); }}
                     onDelete={handleDeleteOperation}
@@ -750,14 +668,14 @@ export default function Dashboard() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <ExpensesTable
                     expenses={expenses}
-                    isLoading={expLoading}
+                    isLoading={expLoading || expError}
                     onAdd={() => { setEditingExpense(null); setExpenseDialogOpen(true); }}
                     onEdit={(exp) => { setEditingExpense(exp); setExpenseDialogOpen(true); }}
                     onDelete={handleDeleteExpense}
                   />
                   <OperationalExpensesTable
                     expenses={opExpenses}
-                    isLoading={opExpLoading}
+                    isLoading={opExpLoading || opExpError}
                     onAdd={() => { setEditingOpExpense(null); setOpExpenseDialogOpen(true); }}
                     onEdit={(exp) => { setEditingOpExpense(exp); setOpExpenseDialogOpen(true); }}
                     onDelete={async (id) => {
@@ -772,7 +690,11 @@ export default function Dashboard() {
 
             {currentTab === 'comparison' && (
               <div className="animate-fade-in">
-                <ComparisonTab />
+                <Suspense fallback={<TabLoader />}>
+                  <ComparisonTab operations={allTimeOperations} expenses={allTimeExpenses} operationalExpenses={allTimeOpExpenses}
+                    coopChanges={allTimeCoopChanges} isLoading={opsLoading || expLoading || opExpLoading || ledger.isLoading}
+                    isError={opsError || expError || opExpError || ledger.isError} />
+                </Suspense>
               </div>
             )}
 
@@ -851,3 +773,4 @@ export default function Dashboard() {
       </div>
   );
 }
+

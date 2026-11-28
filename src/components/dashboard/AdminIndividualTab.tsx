@@ -1,9 +1,8 @@
+import { FinancialPeriod } from '@/lib/financialPeriod';
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { localDayStart, localDayEnd } from '@/lib/dateOnly';
 import { useAllUsers } from '@/hooks/useAllUsers';
-import { useOperations } from '@/hooks/useOperations';
+import { useFinancialSummary } from '@/hooks/useFinancialSummary';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +23,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface AdminIndividualTabProps {
-  dateRange: { start: Date; end: Date };
+  dateRange: FinancialPeriod;
 }
 
 export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
@@ -32,68 +31,19 @@ export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   
-  const { users, isLoading: usersLoading, refetch: refetchUsers } = useAllUsers();
-  const { operations: allOperations, isLoading: opsLoading } = useOperations(dateRange, undefined, true);
-
-  // Fetch ALL cooperation_changes in the date range
-  const { data: allCoopChanges = [], isLoading: coopLoading } = useQuery({
-    queryKey: ['admin-individual-coop-changes', format(dateRange.start, 'yyyy-MM-dd'), format(dateRange.end, 'yyyy-MM-dd')],
-    queryFn: async () => {
-      const startStr = format(dateRange.start, 'yyyy-MM-dd');
-      const endStr = format(dateRange.end, 'yyyy-MM-dd');
-
-      const PAGE_SIZE = 1000;
-      const all: Array<{ user_id: string; delta: number }> = [];
-      let from = 0;
-
-      while (true) {
-        const { data, error } = await supabase
-          .from('cooperation_changes')
-          .select('user_id, delta')
-          .gte('created_at', localDayStart(startStr))
-          .lte('created_at', localDayEnd(endStr))
-          .order('id', { ascending: false })
-          .range(from, from + PAGE_SIZE - 1);
-        if (error) throw error;
-        const page = data ?? [];
-        all.push(...page);
-        if (page.length < PAGE_SIZE) break;
-        from += PAGE_SIZE;
-      }
-      return all;
-    },
-  });
-
-  const isLoading = usersLoading || opsLoading || coopLoading;
-
-  // Build per-user coop totals
-  const coopByUser = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of allCoopChanges) {
-      map.set(c.user_id, (map.get(c.user_id) ?? 0) + Number(c.delta));
-    }
-    return map;
-  }, [allCoopChanges]);
-
+  const { users, isLoading: usersLoading, isError: usersError, refetch: refetchUsers } = useAllUsers();
+  const summary = useFinancialSummary(dateRange, true);
+  const isLoading = usersLoading || summary.isLoading;
   const usersProfits = useMemo(() => {
-    return users
-      .map(user => {
-        const userOps = allOperations.filter(op => op.user_id === user.id);
-        const invested = userOps.reduce((sum, op) => sum + Number(op.invested_amount), 0);
-        const returned = userOps.reduce((sum, op) => sum + Number(op.return_amount), 0);
-        const opsProfit = returned - invested;
-        const coopDelta = coopByUser.get(user.id) ?? 0;
-        const profit = opsProfit + coopDelta;
-
-        return {
-          ...user,
-          profit,
-          operationsCount: userOps.length,
-        };
-      })
-      .sort((a, b) => b.profit - a.profit);
-  }, [users, allOperations, coopByUser]);
+    const summaryByUser = new Map((summary.data ?? []).map(row => [row.user_id, row]));
+    return users.map(user => ({
+      ...user,
+      profit: summaryByUser.get(user.id)?.gross_profit ?? 0,
+      operationsCount: summaryByUser.get(user.id)?.operations_count ?? 0,
+    })).sort((a, b) => b.profit - a.profit);
+  }, [users, summary.data]);
 
   const filteredUsers = useMemo(() => {
     if (!searchQuery.trim()) return usersProfits;
@@ -132,6 +82,7 @@ export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
 
       toast.success(`Usuário "${deleteTarget.name}" excluído com sucesso`);
       refetchUsers();
+      void queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });
     } catch (err: any) {
       toast.error(err.message || 'Erro ao excluir usuário');
     } finally {
@@ -140,6 +91,12 @@ export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
     }
   };
 
+  if (summary.isError || usersError) {
+    return <Card><CardContent className="p-6 space-y-2" role="alert">
+      <p>Não foi possível carregar os resultados individuais.</p>
+      <Button variant="outline" size="sm" onClick={() => { void Promise.all([summary.refetch(), refetchUsers()]); }}>Tentar novamente</Button>
+    </CardContent></Card>;
+  }
   if (isLoading) {
     return (
       <Card>
@@ -271,3 +228,4 @@ export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
     </>
   );
 }
+
