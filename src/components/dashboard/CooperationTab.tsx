@@ -175,7 +175,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
           if (changeError) throw changeError;
         }
         // Devolve o que mudou, para a notificação (onSuccess) saber o valor.
-        return { criado: false, delta };
+        return { criado: false, delta, total };
       } else {
         const typeLabel = recordType === 'cpa' ? 'CPA' : 'Coop';
         const { data: inserted, error } = await supabase.from('cooperations').insert({
@@ -198,7 +198,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
           description: `Criação [${typeLabel}]: ${cooperationName || 'Sem nome'}`,
         });
         if (changeError) throw changeError;
-        return { criado: true, delta: total };
+        return { criado: true, delta: total, total };
       }
     },
     onSuccess: (resultado) => {
@@ -207,6 +207,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       if (resultado.criado || resultado.delta !== 0) {
         notify(resultado.criado ? 'coop_create' : 'coop_update', {
           amount: resultado.delta,
+          total: resultado.total,
           name: cooperationName || undefined,
           type: recordType,
         });
