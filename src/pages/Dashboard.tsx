@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { startOfMonth, endOfMonth, startOfWeek, format } from 'date-fns';
 import { localDayStart, localDayEnd } from '@/lib/dateOnly';
+import { fetchAllPages } from '@/lib/fetchAllPages';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOperations, Operation } from '@/hooks/useOperations';
@@ -103,31 +104,32 @@ export default function Dashboard() {
   // Fetch ALL cooperation changes for the heatmap
   const { data: allTimeCoopChanges = [] } = useQuery({
     queryKey: ['cooperations-changes-all', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cooperation_changes')
-        .select('delta, created_at')
-        .eq('user_id', user!.id);
-      if (error) throw error;
-      return data ?? [];
-    },
+    queryFn: ({ signal }) => fetchAllPages((from, to) => supabase
+      .from('cooperation_changes')
+      .select('delta, created_at')
+      .eq('user_id', user!.id)
+      .order('id')
+      .range(from, to)
+      .abortSignal(signal)),
     enabled: !!user,
   });
 
   // Fetch cooperation changes with type info, filtered by date range
   const { data: coopChangesWithType = [] } = useQuery({
     queryKey: ['cooperations-changes-typed', user?.id, format(dateRange.start, 'yyyy-MM-dd'), format(dateRange.end, 'yyyy-MM-dd')],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const startStr = format(dateRange.start, 'yyyy-MM-dd');
       const endStr = format(dateRange.end, 'yyyy-MM-dd');
-      const { data, error } = await supabase
+      const data = await fetchAllPages((from, to) => supabase
         .from('cooperation_changes')
         .select('delta, cooperation_id, cooperations:cooperation_id(type)')
         .eq('user_id', user!.id)
         .gte('created_at', localDayStart(startStr))
-        .lte('created_at', localDayEnd(endStr));
-      if (error) throw error;
-      return (data ?? []) as Array<{ delta: number; cooperation_id: string; cooperations: { type: string } | null }>;
+        .lte('created_at', localDayEnd(endStr))
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal));
+      return data as Array<{ delta: number; cooperation_id: string; cooperations: { type: string } | null }>;
     },
     enabled: !!user,
   });
@@ -153,15 +155,21 @@ export default function Dashboard() {
   // Fetch child_accounts deposits from cooperations active in the period
   const { data: activeCoopRecords = [] } = useQuery({
     queryKey: ['cooperations-active-deposits', user?.id, activeCoopIds.join(',')],
-    queryFn: async () => {
-      if (activeCoopIds.length === 0) return [];
-      const { data, error } = await supabase
-        .from('cooperations')
-        .select('id, child_accounts')
-        .eq('user_id', user!.id)
-        .in('id', activeCoopIds);
-      if (error) throw error;
-      return data ?? [];
+    queryFn: async ({ signal }) => {
+      // Keep URL sizes predictable even when the historical period has many records.
+      const batchSize = 100;
+      const rows: { id: string; child_accounts: unknown }[] = [];
+      for (let i = 0; i < activeCoopIds.length; i += batchSize) {
+        const { data, error } = await supabase
+          .from('cooperations')
+          .select('id, child_accounts')
+          .eq('user_id', user!.id)
+          .in('id', activeCoopIds.slice(i, i + batchSize))
+          .abortSignal(signal);
+        if (error) throw error;
+        rows.push(...(data ?? []));
+      }
+      return rows;
     },
     enabled: !!user && activeCoopIds.length > 0,
   });
@@ -179,17 +187,18 @@ export default function Dashboard() {
   // Fetch cooperation changes for goals calculation (always current month)
   const { data: goalsCoopChanges = [] } = useQuery({
     queryKey: ['cooperations-goals-changes', user?.id],
-    queryFn: async () => {
+    queryFn: ({ signal }) => {
       const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd');
       const monthEnd = format(endOfMonth(new Date()), 'yyyy-MM-dd');
-      const { data, error } = await supabase
+      return fetchAllPages((from, to) => supabase
         .from('cooperation_changes')
         .select('delta, created_at')
         .eq('user_id', user!.id)
         .gte('created_at', localDayStart(monthStart))
-        .lte('created_at', localDayEnd(monthEnd));
-      if (error) throw error;
-      return data ?? [];
+        .lte('created_at', localDayEnd(monthEnd))
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal));
     },
     enabled: !!user,
   });
