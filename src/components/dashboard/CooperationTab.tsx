@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { fetchAllPages } from '@/lib/fetchAllPages';
 import {
   Plus,
   Trash2,
@@ -82,30 +83,34 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   const [filterType, setFilterType] = useState<'all' | RecordType>('all');
 
   // Fetch history
-  const { data: history = [], isLoading } = useQuery({
+  const { data: history = [], isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = useQuery({
     queryKey: ['cooperations', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: async ({ signal }) => {
+      const data = await fetchAllPages((from, to) => supabase
         .from('cooperations')
         .select('*')
         .eq('user_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map((d: any) => ({ ...d, type: d.type || 'coop' })) as CooperationRecord[];
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to)
+        .abortSignal(signal));
+      return data.map((d: any) => ({ ...d, type: d.type || 'coop' })) as CooperationRecord[];
     },
     enabled: !!user,
   });
 
   // Fetch change history
-  const { data: changesMap = {} } = useQuery({
+  const { data: changesMap = {}, isLoading: changesLoading, isError: changesError, refetch: refetchChanges } = useQuery({
     queryKey: ['cooperation-changes', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
+    queryFn: async ({ signal }) => {
+      const data = await fetchAllPages((from, to) => supabase
         .from('cooperation_changes')
         .select('*')
         .eq('user_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to)
+        .abortSignal(signal));
       const map: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
       for (const change of data ?? []) {
         const cid = (change as any).cooperation_id;
@@ -116,6 +121,9 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
     },
     enabled: !!user,
   });
+
+  const isLoading = historyLoading || changesLoading;
+  const hasError = historyError || changesError;
 
   // Filter changes by date range for display purposes
   const filteredChangesMap = useMemo(() => {
@@ -557,7 +565,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       </div>
 
       {/* Summary cards */}
-      {!isLoading && dateFilteredHistory.length > 0 && (
+      {!isLoading && !hasError && dateFilteredHistory.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Card className="border-success/20 bg-success/5 backdrop-blur">
             <CardContent className="py-3 px-4">
@@ -587,7 +595,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       )}
 
       {/* Filter */}
-      {!isLoading && dateFilteredHistory.length > 0 && (
+      {!isLoading && !hasError && dateFilteredHistory.length > 0 && (
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <div className="flex gap-1">
@@ -610,6 +618,15 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
         <div className="flex items-center justify-center py-12">
           <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : hasError ? (
+        <Card className="border-destructive/30">
+          <CardContent className="py-6 text-center space-y-2">
+            <p className="text-sm text-destructive">Não foi possível carregar todo o histórico.</p>
+            <Button variant="outline" size="sm" onClick={() => { void Promise.all([refetchHistory(), refetchChanges()]); }}>
+              Tentar novamente
+            </Button>
+          </CardContent>
+        </Card>
       ) : filteredHistory.length === 0 ? (
         <Card className="border-border/50 bg-card/80 backdrop-blur">
           <CardContent className="py-12 text-center">
