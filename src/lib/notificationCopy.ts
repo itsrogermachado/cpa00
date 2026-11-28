@@ -1,38 +1,24 @@
 // Dynamic copy library for push notifications.
 // Single entry point: buildNotificationPayload(event, ctx, userId).
-// Rules: emoji always at the END of phrases; "R$" prefix; "Green/Red" terms.
-
-const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+// Textos curtos com valores prioritários para a visualização compacta no celular.
 
 const fmtBRL = (v: number) =>
   v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const signed = (v: number) => `${v >= 0 ? '+' : '−'}R$ ${fmtBRL(Math.abs(v))}`;
 
-// ---------- Title pools ----------
-const PROFIT_TITLES_BIG = [
-  'Bateu forte 🚀',
-  'Lucro pesado entrou 💸',
-  'Operação premium fechada 🔥',
-];
-const PROFIT_TITLES_NORMAL = [
-  'Mais um Green na conta ✅',
-  'Operação fechou positiva 📈',
-  'Green confirmado 💚',
-];
-const PROFIT_TITLES_SMALL = [
-  'Pequeno mas certo 🟢',
-  'Green no bolso ✓',
-  'Mais um pingado ☘️',
-];
-const LOSS_TITLES = [
-  'Red controlado 📉',
-  'Operação no vermelho ⚠️',
-  'Faz parte — segue o jogo 🟠',
-];
-
-const STREAK_PROFIT = (n: number) => `${n}ª green seguida 🔥`;
-const STREAK_LOSS = (n: number) => `${n} reds seguidos — respira`;
+const money = (v: number) => `${v < 0 ? '−' : ''}R$ ${fmtBRL(Math.abs(v))}`;
+const resultBody = (ctx: NotifCtx, settings: NotificationSettings, streakLabel: string) => {
+  const parts: string[] = [];
+  if (settings.show_daily_total && ctx.dailyTotal !== undefined) {
+    parts.push(`Hoje: ${signed(ctx.dailyTotal)}`);
+  }
+  if (settings.show_method_name && ctx.methodName) parts.push(ctx.methodName);
+  if (settings.show_streak && (ctx.streak ?? 0) >= 2) {
+    parts.push(`${ctx.streak} ${streakLabel}`);
+  }
+  return parts.join(' • ');
+};
 
  export interface NotificationSettings {
    show_profit: boolean;
@@ -95,6 +81,7 @@ export interface NotifCtx {
   streak?: number;
   // generic value events
   amount?: number; // signed when relevant
+  total?: number; // saldo total após uma atualização de cooperação/CPA
   // labels
   name?: string; // category, coop name, member name, product name, goal title
   type?: string; // 'coop' | 'cpa' | etc
@@ -122,6 +109,7 @@ export const ETIQUETAS: Record<string, string> = {
   valor: 'valor (ex.: +R$ 50,00)',
   metodo: 'nome do método',
   total_dia: 'resultado do dia',
+  total: 'total do registro',
   sequencia: 'quantas seguidas',
   nome: 'nome do registro',
   tipo: 'Cooperação ou CPA',
@@ -141,8 +129,8 @@ export const AVISOS_PERSONALIZAVEIS: Array<{
   { evento: 'op_loss', nome: 'Red', descricao: 'Operação nova com prejuízo', etiquetas: ['valor', 'metodo', 'total_dia', 'sequencia'], exemplo: { methodName: 'Estratégia VIP', profit: -30, dailyTotal: 120, streak: 2 } },
   { evento: 'op_edit', nome: 'Operação editada', descricao: 'Quando você altera uma operação', etiquetas: ['valor', 'metodo'], exemplo: { methodName: 'Estratégia VIP', profit: 45 } },
   { evento: 'op_delete', nome: 'Operação apagada', descricao: 'Quando você exclui uma operação', etiquetas: ['metodo'], exemplo: { methodName: 'Estratégia VIP' } },
-  { evento: 'coop_create', nome: 'Coop/CPA registrada', descricao: 'Registro novo de cooperação ou CPA', etiquetas: ['valor', 'nome', 'tipo'], exemplo: { amount: 200, name: 'Casa Exemplo', type: 'coop' } },
-  { evento: 'coop_update', nome: 'Coop/CPA atualizada', descricao: 'Quando o valor de um registro muda', etiquetas: ['valor', 'nome', 'tipo'], exemplo: { amount: 80, name: 'Casa Exemplo', type: 'cpa' } },
+  { evento: 'coop_create', nome: 'Coop/CPA registrada', descricao: 'Registro novo de cooperação ou CPA', etiquetas: ['valor', 'total', 'nome', 'tipo'], exemplo: { amount: 200, total: 200, name: 'Casa Exemplo', type: 'coop' } },
+  { evento: 'coop_update', nome: 'Coop/CPA atualizada', descricao: 'Quando o valor de um registro muda', etiquetas: ['valor', 'total', 'nome', 'tipo'], exemplo: { amount: 80, total: 1240, name: 'Casa Exemplo', type: 'cpa' } },
   { evento: 'expense_create', nome: 'Gasto', descricao: 'Gasto novo lançado', etiquetas: ['valor', 'nome'], exemplo: { amount: 35.9, name: 'Internet' } },
   { evento: 'op_expense_create', nome: 'Gasto operacional', descricao: 'Gasto operacional novo lançado', etiquetas: ['valor', 'nome'], exemplo: { amount: 120, name: 'Proxy' } },
   { evento: 'goal_achieved', nome: 'Meta batida', descricao: 'Quando uma operação faz você bater uma meta', etiquetas: ['nome', 'acima'], exemplo: { name: 'Meta do mês', overflow: 42 } },
@@ -160,6 +148,7 @@ function preencherEtiquetas(texto: string, event: NotifEvent, ctx: NotifCtx): st
     valor: ehGasto ? `−R$ ${fmtBRL(Math.abs(ctx.amount ?? 0))}` : signed(ctx.profit ?? ctx.amount ?? 0),
     metodo: ctx.methodName ?? '',
     total_dia: signed(ctx.dailyTotal ?? 0),
+    total: ctx.total === undefined ? '' : money(ctx.total),
     sequencia: String(ctx.streak ?? 1),
     nome: ctx.name ?? '',
     tipo: ctx.type === 'cpa' ? 'CPA' : 'Cooperação',
@@ -200,37 +189,16 @@ function textoAutomatico(
    settings?: NotificationSettings,
 ): NotifPayload {
   const baseTag = `${event}-${userId}`;
-   const s = settings || AJUSTES_PADRAO;
+  const s = { ...AJUSTES_PADRAO, ...settings };
 
   switch (event) {
     case 'op_profit': {
       const profit = ctx.profit ?? 0;
-      const abs = Math.abs(profit);
-      let titleBase: string;
-      if (s.custom_profit_message) {
-        titleBase = s.custom_profit_message;
-      } else {
-        if (abs >= 100) titleBase = pick(PROFIT_TITLES_BIG);
-        else if (abs >= 20) titleBase = pick(PROFIT_TITLES_NORMAL);
-        else titleBase = pick(PROFIT_TITLES_SMALL);
-      }
-       const title = s.show_profit ? `${titleBase} ${signed(profit)}` : titleBase;
-       
-       let body = '';
-       if (s.custom_profit_body) {
-         body = s.custom_profit_body;
-       } else {
-         const lines: string[] = [];
-         let bodyLine = '';
-         if (s.show_method_name && ctx.methodName) bodyLine += `${ctx.methodName}`;
-         if (s.show_daily_total) {
-           if (bodyLine) bodyLine += ' • ';
-           bodyLine += `Hoje: ${signed(ctx.dailyTotal ?? 0)}`;
-         }
-         if (bodyLine) lines.push(bodyLine);
-         if (s.show_streak && (ctx.streak ?? 0) >= 2) lines.push(STREAK_PROFIT(ctx.streak!));
-         body = lines.join('\n');
-       }
+      const titleBase = s.custom_profit_message || 'Green';
+      const title = s.custom_profit_message
+        ? (s.show_profit ? `${titleBase} ${signed(profit)}` : titleBase)
+        : (s.show_profit ? `Green ${signed(profit)} 🟢` : 'Green 🟢');
+      const body = s.custom_profit_body || resultBody(ctx, s, 'greens');
 
        return {
          title,
@@ -243,24 +211,11 @@ function textoAutomatico(
     }
     case 'op_loss': {
       const profit = ctx.profit ?? 0;
-       const titleBase = s.custom_loss_message || pick(LOSS_TITLES);
-       const title = s.show_profit ? `${titleBase} ${signed(profit)}` : titleBase;
-       
-       let body = '';
-       if (s.custom_loss_body) {
-         body = s.custom_loss_body;
-       } else {
-         const lines: string[] = [];
-         let bodyLine = '';
-         if (s.show_method_name && ctx.methodName) bodyLine += `${ctx.methodName}`;
-         if (s.show_daily_total) {
-           if (bodyLine) bodyLine += ' • ';
-           bodyLine += `Hoje: ${signed(ctx.dailyTotal ?? 0)}`;
-         }
-         if (bodyLine) lines.push(bodyLine);
-         if (s.show_streak && (ctx.streak ?? 0) >= 2) lines.push(STREAK_LOSS(ctx.streak!));
-         body = lines.join('\n');
-       }
+      const titleBase = s.custom_loss_message || 'Red';
+      const title = s.custom_loss_message
+        ? (s.show_profit ? `${titleBase} ${signed(profit)}` : titleBase)
+        : (s.show_profit ? `Red ${signed(profit)} 🔴` : 'Red 🔴');
+      const body = s.custom_loss_body || resultBody(ctx, s, 'reds');
 
        return {
          title,
@@ -273,7 +228,7 @@ function textoAutomatico(
     }
     case 'op_edit': {
       const profit = ctx.profit ?? 0;
-       const title = s.show_profit ? `Operação atualizada ✏️ ${signed(profit)}` : 'Operação atualizada ✏️';
+       const title = s.show_profit ? `Edição ${signed(profit)} ✏️` : 'Operação editada ✏️';
       return {
          title,
          body: s.show_method_name && ctx.methodName ? `${ctx.methodName}` : 'Valores atualizados',
@@ -295,10 +250,10 @@ function textoAutomatico(
     }
     case 'coop_create': {
       const amount = ctx.amount ?? 0;
-      const label = ctx.type === 'cpa' ? 'CPA' : 'Cooperação';
+      const label = ctx.type === 'cpa' ? 'CPA' : 'Coop.';
       return {
-        title: `${label} registrada 💰 ${signed(amount)}`,
-        body: ctx.name ? ctx.name : 'Novo registro adicionado',
+        title: `${label} ${signed(amount)} 💰`,
+        body: ctx.total !== undefined ? [`Total ${money(ctx.total)}`, ctx.name].filter(Boolean).join(' • ') : ctx.name || 'Novo registro',
         tag: baseTag,
         silent: false,
         vibrate: VIBRATE_STRONG,
@@ -307,10 +262,10 @@ function textoAutomatico(
     }
     case 'coop_update': {
       const amount = ctx.amount ?? 0;
-      const label = ctx.type === 'cpa' ? 'CPA' : 'Cooperação';
+      const label = ctx.type === 'cpa' ? 'CPA' : 'Coop.';
       return {
-        title: `${label} atualizada 📈 ${signed(amount)}`,
-        body: ctx.name ? `${ctx.name}` : 'Registro atualizado',
+        title: `${label} ${signed(amount)} ${amount < 0 ? '📉' : '📈'}`,
+        body: ctx.total !== undefined ? [`Total ${money(ctx.total)}`, ctx.name].filter(Boolean).join(' • ') : ctx.name || 'Registro atualizado',
         tag: baseTag,
         silent: false,
         vibrate: VIBRATE_SOFT,
@@ -320,7 +275,7 @@ function textoAutomatico(
     case 'expense_create': {
       const amount = Math.abs(ctx.amount ?? 0);
       return {
-        title: `Gasto registrado 💸 −R$ ${fmtBRL(amount)}`,
+        title: `Gasto −R$ ${fmtBRL(amount)}`,
         body: ctx.name ? ctx.name : 'Nova despesa adicionada',
         tag: baseTag,
         silent: true,
@@ -331,7 +286,7 @@ function textoAutomatico(
     case 'op_expense_create': {
       const amount = Math.abs(ctx.amount ?? 0);
       return {
-        title: `Gasto operacional 🏦 −R$ ${fmtBRL(amount)}`,
+        title: `Gasto op. −R$ ${fmtBRL(amount)}`,
         body: ctx.name ? ctx.name : 'Nova despesa operacional',
         tag: baseTag,
         silent: true,
@@ -342,7 +297,7 @@ function textoAutomatico(
     case 'goal_create': {
       const amount = Math.abs(ctx.amount ?? 0);
       return {
-        title: `Meta definida 🎯 R$ ${fmtBRL(amount)}`,
+        title: `Meta R$ ${fmtBRL(amount)}`,
         body: ctx.name ? ctx.name : 'Nova meta criada',
         tag: baseTag,
         silent: true,
@@ -353,8 +308,8 @@ function textoAutomatico(
     case 'goal_achieved': {
       const overflow = ctx.overflow ?? 0;
       return {
-        title: `Meta batida! 🏆 +R$ ${fmtBRL(Math.abs(overflow))} acima`,
-        body: ctx.name ? `${ctx.name}` : 'Você superou sua meta!',
+        title: `Meta batida! 🏆`,
+        body: [`+R$ ${fmtBRL(Math.abs(overflow))} acima`, ctx.name].filter(Boolean).join(' • '),
         tag: baseTag,
         silent: false,
         vibrate: VIBRATE_STRONG,
@@ -374,7 +329,7 @@ function textoAutomatico(
     case 'balance_adjust': {
       const amount = ctx.amount ?? 0;
       return {
-        title: `Banca ajustada 💵 ${signed(amount)}`,
+        title: `Banca ${signed(amount)}`,
         body: ctx.name ? ctx.name : 'Saldo atualizado',
         tag: baseTag,
         silent: true,
@@ -385,7 +340,7 @@ function textoAutomatico(
     case 'order_paid': {
       const amount = Math.abs(ctx.amount ?? 0);
       return {
-        title: `Venda confirmada 🛒 R$ ${fmtBRL(amount)}`,
+        title: `Venda R$ ${fmtBRL(amount)}`,
         body: ctx.name ? ctx.name : 'Novo pedido pago',
         tag: baseTag,
         silent: false,
@@ -396,7 +351,7 @@ function textoAutomatico(
     case 'surebet_calc': {
       const amount = ctx.amount ?? 0;
       return {
-        title: `Surebet calculada 🧮 +R$ ${fmtBRL(Math.abs(amount))} garantido`,
+        title: `Surebet +R$ ${fmtBRL(Math.abs(amount))}`,
         body: 'Lucro estimado disponível na calculadora',
         tag: baseTag,
         silent: true,
@@ -406,7 +361,7 @@ function textoAutomatico(
     }
     default:
       return {
-        title: 'Nova Era',
+        title: '00 CPA',
         body: 'Nova notificação recebida',
         tag: baseTag,
         silent: false,
