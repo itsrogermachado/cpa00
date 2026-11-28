@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, RefreshCw, Send, Users, ChevronDown, RotateCcw } from 'lucide-react';
@@ -35,21 +35,8 @@ const LIMITE = { titulo: 80, mensagem: 200 } as const;
 const NotificationPreview = ({ settings, evento, exemplo }: { settings: NotificationSettings; evento: NotifEvent; exemplo: NotifCtx }) => {
   const { user } = useAuth();
   const id = user?.id || 'preview';
-  // O título automático é sorteado entre algumas frases. Para ele não trocar a cada letra digitada,
-  // o sorteio só é refeito quando mudam as opções gerais (não os textos próprios).
-  const { avisos: _textosProprios, ...opcoesGerais } = settings;
-  const chaveOpcoes = JSON.stringify(opcoesGerais);
-  const automatico = useMemo(
-    () => buildNotificationPayload(evento, exemplo, id, opcoesGerais),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- sorteia de novo só quando as opções gerais mudam
-    [evento, id, chaveOpcoes],
-  );
-  const final = buildNotificationPayload(evento, exemplo, id, settings);
-  const ajuste = settings.avisos?.[evento];
-  const payload = {
-    title: ajuste?.titulo?.trim() ? final.title : automatico.title,
-    body: ajuste?.mensagem?.trim() ? final.body : automatico.body,
-  };
+  const [expandido, setExpandido] = useState(false);
+  const payload = buildNotificationPayload(evento, exemplo, id, settings);
 
   return (
     <div className="bg-[#1C1C1E] text-white p-3.5 rounded-2xl shadow-2xl border border-white/10 max-w-sm w-full mx-auto transition-all duration-300">
@@ -59,16 +46,27 @@ const NotificationPreview = ({ settings, evento, exemplo }: { settings: Notifica
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="text-[13px] font-semibold truncate leading-tight">
+            <h3 className={`text-[13px] font-semibold leading-tight ${expandido ? "break-words" : "truncate"}`}>
               {payload.title}
             </h3>
                 <span className="text-[10px] text-white/40 whitespace-nowrap">agora</span>
           </div>
-          <p className="text-[11px] text-white/70 mt-0.5 whitespace-pre-wrap leading-relaxed">
+          <p className={`text-[11px] text-white/70 mt-0.5 whitespace-pre-wrap break-words leading-relaxed ${expandido ? "" : "line-clamp-2"}`}>
             {payload.body}
           </p>
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => setExpandido(!expandido)}
+        aria-expanded={expandido}
+        className="mt-2 text-[11px] text-white/70 underline"
+      >
+        {expandido ? 'Ver compacta' : 'Ver completa'}
+      </button>
+      <p className="text-[10px] text-white/50 mt-1">
+        O espaço varia conforme o celular. Coloque o valor e a informação principal no início.
+      </p>
     </div>
   );
 };
@@ -591,7 +589,7 @@ export default function Profile() {
                               </div>
                               <p className="text-[11px] leading-relaxed text-muted-foreground">
                                 Toque numa etiqueta para colocá-la no texto: {aviso.etiquetas.map((e) => `{${e}} = ${ETIQUETAS[e]}`).join('; ')}.
-                                Campo vazio usa o texto automático.
+                                Campo vazio usa o texto automático. Prefira textos curtos para evitar cortes na notificação.
                               </p>
                             </div>
 
