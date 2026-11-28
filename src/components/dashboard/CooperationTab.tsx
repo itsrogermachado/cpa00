@@ -1,9 +1,11 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useCooperations } from '@/hooks/useCooperations';
+import { useCooperationLedger } from '@/hooks/useCooperationLedger';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePushNotify } from '@/hooks/usePushNotify';
 import { useRascunho } from '@/hooks/useRascunho';
 import { supabase } from '@/integrations/supabase/client';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,7 +26,6 @@ import {
   Pencil,
   ChevronDown,
   ChevronUp,
-  Eye,
   Clock,
   Target,
   Filter,
@@ -81,41 +82,16 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   // Filter state
   const [filterType, setFilterType] = useState<'all' | RecordType>('all');
 
-  // Fetch history
-  const { data: history = [], isLoading } = useQuery({
-    queryKey: ['cooperations', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cooperations')
-        .select('*')
-        .eq('user_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map((d: any) => ({ ...d, type: d.type || 'coop' })) as CooperationRecord[];
-    },
-    enabled: !!user,
-  });
-
-  // Fetch change history
-  const { data: changesMap = {} } = useQuery({
-    queryKey: ['cooperation-changes', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('cooperation_changes')
-        .select('*')
-        .eq('user_id', user!.id)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      const map: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
-      for (const change of data ?? []) {
-        const cid = (change as any).cooperation_id;
-        if (!map[cid]) map[cid] = [];
-        map[cid].push(change as any);
-      }
-      return map;
-    },
-    enabled: !!user,
-  });
+  const recordQuery = useCooperations();
+  const ledger = useCooperationLedger();
+  const history = useMemo(() => recordQuery.data.map(record => ({ ...record, type: record.type === 'cpa' ? 'cpa' : 'coop', child_accounts: Array.isArray(record.child_accounts) ? record.child_accounts as unknown as ChildAccount[] : [] })) as CooperationRecord[], [recordQuery.data]);
+  const changesMap = useMemo(() => {
+    const map: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
+    for (const change of ledger.data) (map[change.cooperation_id] ??= []).push(change);
+    return map;
+  }, [ledger.data]);
+  const isLoading = recordQuery.isLoading || ledger.isLoading;
+  const hasError = recordQuery.isError || ledger.isError;
 
   // Filter changes by date range for display purposes
   const filteredChangesMap = useMemo(() => {
@@ -214,10 +190,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       }
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ predicate: (query) => {
-        const key = query.queryKey[0] as string;
-        return key === 'cooperations-total' || key === 'cooperations-changes-typed' || key === 'cooperations-active-deposits';
-      }});
+      queryClient.invalidateQueries({ queryKey: ['admin-cooperation-changes', user?.id] });
       toast({ title: editingId ? 'Registro atualizado!' : 'Registro salvo com sucesso!' });
       resetEditor();
     },
@@ -235,10 +208,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ predicate: (query) => {
-        const key = query.queryKey[0] as string;
-        return key === 'cooperations-total' || key === 'cooperations-changes-typed' || key === 'cooperations-active-deposits';
-      }});
+      queryClient.invalidateQueries({ queryKey: ['admin-cooperation-changes', user?.id] });
       toast({ title: 'Registro excluído' });
     },
   });
@@ -324,15 +294,19 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   const grandTotal = childAccountsTotal + treasure + salaryValue;
 
   // Pagination & expand state
-  const ITEMS_PER_PAGE = 5;
-  const [showAll, setShowAll] = useState(false);
+  const ITEMS_PER_PAGE = 20;
+  const [requestedPage, setRequestedPage] = useState(1);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filteredHistory = useMemo(() => {
     const base = dateFilteredHistory;
     return filterType === 'all' ? base : base.filter(r => r.type === filterType);
   }, [dateFilteredHistory, filterType]);
-  const visibleHistory = showAll ? filteredHistory : filteredHistory.slice(0, ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(filteredHistory.length / ITEMS_PER_PAGE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const pageStart = (currentPage - 1) * ITEMS_PER_PAGE;
+  const visibleHistory = filteredHistory.slice(pageStart, pageStart + ITEMS_PER_PAGE);
+  useEffect(() => { setRequestedPage(1); }, [dateRange, filterType]);
 
   // Compute summary from deltas in the date range
   const coopDeltaTotal = useMemo(() => {
@@ -558,7 +532,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       </div>
 
       {/* Summary cards */}
-      {!isLoading && dateFilteredHistory.length > 0 && (
+      {!isLoading && !hasError && dateFilteredHistory.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Card className="border-success/20 bg-success/5 backdrop-blur">
             <CardContent className="py-3 px-4">
@@ -588,7 +562,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       )}
 
       {/* Filter */}
-      {!isLoading && dateFilteredHistory.length > 0 && (
+      {!isLoading && !hasError && dateFilteredHistory.length > 0 && (
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-muted-foreground" />
           <div className="flex gap-1">
@@ -611,6 +585,15 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
         <div className="flex items-center justify-center py-12">
           <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         </div>
+      ) : hasError ? (
+        <Card className="border-destructive/30">
+          <CardContent className="py-6 text-center space-y-2">
+            <p className="text-sm text-destructive">Não foi possível carregar todo o histórico.</p>
+            <Button variant="outline" size="sm" onClick={() => { void Promise.all([recordQuery.refetch(), ledger.refetch()]); }}>
+              Tentar novamente
+            </Button>
+          </CardContent>
+        </Card>
       ) : filteredHistory.length === 0 ? (
         <Card className="border-border/50 bg-card/80 backdrop-blur">
           <CardContent className="py-12 text-center">
@@ -757,15 +740,15 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
           })}
 
           {filteredHistory.length > ITEMS_PER_PAGE && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full gap-2"
-              onClick={() => setShowAll(!showAll)}
-            >
-              <Eye className="h-4 w-4" />
-              {showAll ? `Mostrar apenas ${ITEMS_PER_PAGE}` : `Ver todas (${filteredHistory.length})`}
-            </Button>
+            <div className="flex items-center justify-between gap-2">
+              <Button variant="outline" size="sm" disabled={currentPage === 1}
+                onClick={() => setRequestedPage(currentPage - 1)}>Anterior</Button>
+              <span className="text-xs text-muted-foreground">
+                {pageStart + 1}–{Math.min(pageStart + ITEMS_PER_PAGE, filteredHistory.length)} de {filteredHistory.length}
+              </span>
+              <Button variant="outline" size="sm" disabled={currentPage === totalPages}
+                onClick={() => setRequestedPage(currentPage + 1)}>Próxima</Button>
+            </div>
           )}
         </div>
       )}
@@ -774,3 +757,4 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
 }
 
 export default CooperationTab;
+

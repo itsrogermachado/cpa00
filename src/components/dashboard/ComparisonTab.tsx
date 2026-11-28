@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { endOfMonth } from 'date-fns';
-import { useOperations } from '@/hooks/useOperations';
-import { useExpenses } from '@/hooks/useExpenses';
+import type { Operation } from '@/hooks/useOperations';
+import type { Expense } from '@/hooks/useExpenses';
+import { filterByPeriod } from '@/lib/financialPeriod';
 import { useMonthlyComparison } from '@/hooks/useMonthlyComparison';
 import { MonthlyComparisonChart } from './MonthlyComparisonChart';
 import { TrendLineChart } from './TrendLineChart';
@@ -10,7 +11,14 @@ import { StatsCard } from './StatsCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TrendingUp, Calendar, Trophy, BarChart3 } from 'lucide-react';
 
-export function ComparisonTab() {
+interface ComparisonTabProps {
+  operations: Operation[];
+  expenses: Expense[];
+  isLoading: boolean;
+  isError: boolean;
+}
+
+export function ComparisonTab({ operations: allOperations, expenses: allExpenses, isLoading, isError }: ComparisonTabProps) {
   const [monthsCount, setMonthsCount] = useState(0); // 0 = total
 
   // Fetch full history independent of Dashboard date filter
@@ -19,8 +27,8 @@ export function ComparisonTab() {
     end: endOfMonth(new Date()),
   }), []);
 
-  const { operations } = useOperations(fullRange);
-  const { expenses } = useExpenses(fullRange);
+  const operations = useMemo(() => filterByPeriod(allOperations, op => op.operation_date, fullRange), [allOperations, fullRange]);
+  const expenses = useMemo(() => filterByPeriod(allExpenses, exp => exp.expense_date, fullRange), [allExpenses, fullRange]);
 
   // When monthsCount is 0 (Total), calculate actual months span from earliest data
   const effectiveMonths = useMemo(() => {
@@ -41,6 +49,9 @@ export function ComparisonTab() {
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
+
+  if (isError) return <p className="text-sm text-muted-foreground">O comparativo depende do carregamento completo do histórico.</p>;
+  if (isLoading) return <p className="text-sm text-muted-foreground">Carregando comparativo…</p>;
 
   return (
     <div className="space-y-6">
@@ -95,3 +106,4 @@ export function ComparisonTab() {
     </div>
   );
 }
+

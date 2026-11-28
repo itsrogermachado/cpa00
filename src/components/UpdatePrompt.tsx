@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { RefreshCw, X } from 'lucide-react';
 
@@ -17,21 +17,28 @@ const MEIA_HORA = 30 * 60 * 1000;
 
 export function UpdatePrompt() {
   const [dispensado, setDispensado] = useState(false);
+  const [registration, setRegistration] = useState<ServiceWorkerRegistration | undefined>();
 
   const {
     needRefresh: [temVersaoNova],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_swUrl, registro) {
-      if (!registro) return;
-      // Pergunta ao servidor se há versão nova: de meia em meia hora...
-      setInterval(() => registro.update(), MEIA_HORA);
-      // ...e sempre que a pessoa volta para o app (troca de aba, desbloqueia o celular).
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') registro.update();
-      });
+      setRegistration(registro);
     },
   });
+
+  useEffect(() => {
+    if (!registration) return;
+    const check = () => { void registration.update().catch(() => { /* Offline: retry on next check. */ }); };
+    const onVisibility = () => { if (document.visibilityState === 'visible') check(); };
+    const timer = setInterval(check, MEIA_HORA);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [registration]);
 
   if (!temVersaoNova || dispensado) return null;
 
@@ -62,3 +69,4 @@ export function UpdatePrompt() {
     </div>
   );
 }
+

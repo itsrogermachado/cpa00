@@ -28,9 +28,13 @@ export function InstallButton() {
     };
 
     window.addEventListener('beforeinstallprompt', handler);
-    window.addEventListener('appinstalled', () => setIsInstalled(true));
+    const onInstalled = () => setIsInstalled(true);
+    window.addEventListener('appinstalled', onInstalled);
 
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   const handleInstall = async () => {
@@ -66,6 +70,7 @@ export function InstallButton() {
       </Button>
       <Button
         onClick={handleDismiss}
+        aria-label="Dispensar instalação"
         variant="ghost"
         size="icon"
         className="h-8 w-8 rounded-full bg-background/80 backdrop-blur border border-border shadow-md hover:bg-muted"
