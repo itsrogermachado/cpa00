@@ -1,13 +1,11 @@
 import { useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { localDayStart, localDayEnd } from '@/lib/dateOnly';
 import { StatsCard } from './StatsCard';
 import { ProfitEvolutionChart } from './ProfitEvolutionChart';
 import { useOperations } from '@/hooks/useOperations';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useAllUsers } from '@/hooks/useAllUsers';
-import { supabase } from '@/integrations/supabase/client';
+import { useAdminCooperationChanges } from '@/hooks/useAdminCooperationChanges';
+import { Button } from '@/components/ui/button';
 import { Receipt, Wallet, TrendingUp, Users, Trophy } from 'lucide-react';
 
 interface AdminGlobalTabProps {
@@ -15,40 +13,14 @@ interface AdminGlobalTabProps {
 }
 
 export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
-  const { operations, isLoading: opsLoading } = useOperations(dateRange, undefined, true);
-  const { effectiveExpenses, isLoading: expLoading } = useExpenses(dateRange, undefined, true);
-  const { users, isLoading: usersLoading } = useAllUsers();
+  const { operations, isLoading: opsLoading, isError: opsError, refetch: refetchOperations } = useOperations(dateRange, undefined, true);
+  const { effectiveExpenses, isLoading: expLoading, isError: expError, refetch: refetchExpenses } = useExpenses(dateRange, undefined, true);
+  const { users, isLoading: usersLoading, isError: usersError, refetch: refetchUsers } = useAllUsers();
 
-  // Fetch ALL cooperation_changes in the date range (admin sees all via service role isn't needed - we fetch without user filter)
-  const { data: allCoopChanges = [], isLoading: coopLoading } = useQuery({
-    queryKey: ['admin-global-coop-changes', format(dateRange.start, 'yyyy-MM-dd'), format(dateRange.end, 'yyyy-MM-dd')],
-    queryFn: async () => {
-      const startStr = format(dateRange.start, 'yyyy-MM-dd');
-      const endStr = format(dateRange.end, 'yyyy-MM-dd');
-      
-      const PAGE_SIZE = 1000;
-      const all: Array<{ user_id: string; delta: number }> = [];
-      let from = 0;
-
-      while (true) {
-        const { data, error } = await supabase
-          .from('cooperation_changes')
-          .select('user_id, delta')
-          .gte('created_at', localDayStart(startStr))
-          .lte('created_at', localDayEnd(endStr))
-          .order('id', { ascending: false })
-          .range(from, from + PAGE_SIZE - 1);
-        if (error) throw error;
-        const page = data ?? [];
-        all.push(...page);
-        if (page.length < PAGE_SIZE) break;
-        from += PAGE_SIZE;
-      }
-      return all;
-    },
-  });
-
-  const isLoading = opsLoading || expLoading || usersLoading || coopLoading;
+  const coopQuery = useAdminCooperationChanges(dateRange);
+  const allCoopChanges = coopQuery.data;
+  const isLoading = opsLoading || expLoading || usersLoading || coopQuery.isLoading;
+  const isError = opsError || expError || usersError || coopQuery.isError;
 
   // Build per-user coop totals
   const coopByUser = useMemo(() => {
@@ -102,6 +74,12 @@ export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
+  if (isError) {
+    return <div role="alert" className="space-y-2 p-4">
+      <p>Não foi possível carregar os totais globais.</p>
+      <Button variant="outline" size="sm" onClick={() => { void Promise.all([refetchOperations(), refetchExpenses(), refetchUsers(), coopQuery.refetch()]); }}>Tentar novamente</Button>
+    </div>;
+  }
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -171,3 +149,4 @@ export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
     </div>
   );
 }
+

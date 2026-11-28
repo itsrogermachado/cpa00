@@ -25,28 +25,39 @@ export function useMonthlyComparison(
     const months: MonthlyData[] = [];
     const now = new Date();
 
+    const byMonth = new Map<string, { count: number; invested: number; returned: number; expenses: number }>();
+    const monthGroup = (key: string) => {
+      let group = byMonth.get(key);
+      if (!group) {
+        group = { count: 0, invested: 0, returned: 0, expenses: 0 };
+        byMonth.set(key, group);
+      }
+      return group;
+    };
+    for (const op of operations) {
+      const group = monthGroup(op.operation_date.slice(0, 7));
+      group.count++;
+      group.invested += Number(op.invested_amount);
+      group.returned += Number(op.return_amount);
+    }
+    for (const expense of expenses) {
+      if (isExpenseEffective(expense)) monthGroup(expense.expense_date.slice(0, 7)).expenses += Number(expense.amount);
+    }
     for (let i = monthsCount - 1; i >= 0; i--) {
       const monthDate = subMonths(now, i);
       const monthKey = format(monthDate, 'yyyy-MM');
       const displayMonth = format(monthDate, 'MMM/yy', { locale: ptBR });
-
-      const monthOps = operations.filter(op => op.operation_date.slice(0, 7) === monthKey);
-
-      // Filter only effective expenses (date <= today) for monthly comparison
-      const monthExps = expenses.filter(exp => 
-        exp.expense_date.slice(0, 7) === monthKey && isExpenseEffective(exp)
-      );
-
-      const totalInvested = monthOps.reduce((sum, op) => sum + Number(op.invested_amount), 0);
-      const totalReturn = monthOps.reduce((sum, op) => sum + Number(op.return_amount), 0);
+      const group = monthGroup(monthKey);
+      const totalInvested = group.invested;
+      const totalReturn = group.returned;
       const profit = totalReturn - totalInvested;
-      const totalExpenses = monthExps.reduce((sum, exp) => sum + Number(exp.amount), 0);
+      const totalExpenses = group.expenses;
       const netBalance = profit - totalExpenses;
 
       months.push({
         month: monthKey,
         displayMonth,
-        operationsCount: monthOps.length,
+        operationsCount: group.count,
         totalInvested,
         totalReturn,
         profit,
@@ -106,3 +117,4 @@ export function useMonthlyComparison(
 
   return { monthlyData, summary };
 }
+

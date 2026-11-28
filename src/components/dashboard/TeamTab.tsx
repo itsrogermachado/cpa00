@@ -1,3 +1,4 @@
+import { FinancialPeriod } from '@/lib/financialPeriod';
 import { useState, useEffect } from 'react';
 import { useTeam } from '@/hooks/useTeam';
 import { useRascunho } from '@/hooks/useRascunho';
@@ -56,7 +57,7 @@ import {
 import { cn } from '@/lib/utils';
 
 interface TeamTabProps {
-  dateRange?: { start: Date; end: Date };
+  dateRange?: FinancialPeriod;
 }
 
 export function TeamTab({ dateRange }: TeamTabProps) {
@@ -68,6 +69,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
     teamName,
     isLoading,
     isLoadingStats,
+    statsError,
     createOperator,
     removeTeamMember,
     updateNickname,
@@ -388,7 +390,14 @@ export function TeamTab({ dateRange }: TeamTabProps) {
       </div>
 
       {/* Team Totals */}
-      {teamMembers.length > 0 && (
+      {teamMembers.length > 0 && statsError && (
+        <div role="alert" className="rounded-lg border border-destructive/30 p-3 text-sm">
+          Não foi possível carregar os totais do time.
+          <Button variant="outline" size="sm" className="ml-2" onClick={() => void refetchStats()}>Tentar novamente</Button>
+        </div>
+      )}
+      {teamMembers.length > 0 && isLoadingStats && <Skeleton className="h-24 w-full" />}
+      {teamMembers.length > 0 && !isLoadingStats && !statsError && (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           <Card className="bg-card/50 backdrop-blur-sm">
             <CardContent className="p-4">
@@ -467,7 +476,7 @@ export function TeamTab({ dateRange }: TeamTabProps) {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {isLoadingStats ? (
+            {statsError ? <p className="text-sm text-muted-foreground">Resumo indisponível.</p> : isLoadingStats ? (
               <div className="space-y-2">
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-12 w-full" />
@@ -632,3 +641,4 @@ export function TeamTab({ dateRange }: TeamTabProps) {
     </div>
   );
 }
+

@@ -16,8 +16,8 @@ export function DashboardWelcomeSplash({ userName, isNewUser, onFinish }: Dashbo
 
   useEffect(() => {
     const t0 = setTimeout(() => setPhase('hold'), 100);
-    const t1 = setTimeout(() => setPhase('exit'), 3000);
-    const t2 = setTimeout(onFinish, 3600);
+    const t1 = setTimeout(() => setPhase('exit'), 850);
+    const t2 = setTimeout(onFinish, 1350);
     return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); };
   }, [onFinish]);
 
@@ -71,3 +71,4 @@ export function DashboardWelcomeSplash({ userName, isNewUser, onFinish }: Dashbo
     </div>
   );
 }
+

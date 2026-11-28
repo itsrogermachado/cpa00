@@ -36,13 +36,14 @@ const ITEMS_PER_PAGE = 10;
 function OperationsTableComponent({ operations, onEdit, onDelete, onAdd, isLoading }: OperationsTableProps) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [operationToDelete, setOperationToDelete] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [requestedPage, setCurrentPage] = useState(1);
   const isMobile = useIsMobile();
 
   const ITEMS_PER_PAGE_MOBILE = 5;
   const itemsPerPage = isMobile ? ITEMS_PER_PAGE_MOBILE : ITEMS_PER_PAGE;
   
   const totalPages = Math.ceil(operations.length / itemsPerPage);
+  const currentPage = Math.max(1, Math.min(requestedPage, totalPages));
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
   const paginatedOperations = operations.slice(startIndex, endIndex);
@@ -308,3 +309,4 @@ function OperationsTableComponent({ operations, onEdit, onDelete, onAdd, isLoadi
 
 // Memoize the component to prevent unnecessary re-renders
 export const OperationsTable = memo(OperationsTableComponent);
+

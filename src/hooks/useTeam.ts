@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { format } from 'date-fns';
+import { useState, useEffect, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { FinancialPeriod, periodBounds } from '@/lib/financialPeriod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -60,17 +61,13 @@ interface MyTeamRpc {
 // Hook da aba "Meu Time".
 // Serve para as duas visões: a do gestor (lista e números dos operadores)
 // e a do operador (de qual time ele faz parte e quem são os colegas).
-export function useTeam(dateRange?: { start: Date; end: Date }) {
+export function useTeam(dateRange?: FinancialPeriod) {
   const { user } = useAuth();
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [myTeamInfo, setMyTeamInfo] = useState<MyTeamInfo | null>(null);
-  const [teamStats, setTeamStats] = useState<TeamOperatorStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingStats, setIsLoadingStats] = useState(false);
   const [teamName, setTeamNameState] = useState('Meu Time');
-  // Número do pedido de estatísticas mais recente.
-  // Se a pessoa trocar o período rápido, uma resposta antiga que chegue atrasada é ignorada.
-  const ultimoPedidoStats = useRef(0);
+  const queryClient = useQueryClient();
 
   // Lê o nome do time do gestor.
   // Não cria mais a linha do time aqui: ela nasce quando o primeiro operador é criado
@@ -145,50 +142,42 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     });
   }, [user]);
 
-  // Calcula os números de cada operador no período (visão do gestor).
-  // A conta inteira é feita no banco (função get_team_stats), com a mesma fórmula do painel,
-  // em vez de o navegador buscar operação por operação.
-  const fetchTeamStats = useCallback(async () => {
-    if (!user || teamMembers.length === 0) {
-      setTeamStats([]);
-      return;
-    }
-
-    const pedido = ++ultimoPedidoStats.current;
-    setIsLoadingStats(true);
-
-    // Sem período escolhido, usa um intervalo que cobre tudo.
-    const startStr = dateRange ? format(dateRange.start, 'yyyy-MM-dd') : '1900-01-01';
-    const endStr = dateRange ? format(dateRange.end, 'yyyy-MM-dd') : '2999-12-31';
-
-    const { data, error } = await chamarFuncao<TeamOperatorStats[]>('get_team_stats', {
-      p_manager: user.id,
-      p_start: startStr,
-      p_end: endStr,
-    });
-
-    // Chegou uma resposta de um pedido antigo: descarta.
-    if (pedido !== ultimoPedidoStats.current) return;
-
-    if (error) {
-      console.error('Error fetching team stats:', error);
-      toast.error('Erro ao carregar os números do time');
-    } else {
-      // O banco devolve números como texto em alguns casos; aqui viram número de verdade.
-      setTeamStats(
-        (data || []).map(s => ({
-          ...s,
-          total_operations: Number(s.total_operations),
-          total_invested: Number(s.total_invested),
-          total_return: Number(s.total_return),
-          total_profit: Number(s.total_profit),
-          total_expenses: Number(s.total_expenses),
-          net_profit: Number(s.net_profit),
-        })),
-      );
-    }
-    setIsLoadingStats(false);
-  }, [user, teamMembers, dateRange]);
+  // Use the existing database RPC. A new period has its own cache entry,
+  // so a slow request from a previous period cannot replace the current data.
+  const { start, end } = periodBounds(dateRange);
+  const startStr = start || '1900-01-01';
+  const endStr = end || '2999-12-31';
+  const membershipKey = teamMembers.map(member => member.operator_id + ':' + (member.nickname || '')).sort().join('|');
+  const statsQuery = useQuery({
+    queryKey: ['team-stats', user?.id, startStr, endStr, membershipKey],
+    enabled: !!user && teamMembers.length > 0 && !isLoading,
+    queryFn: async ({ signal }) => {
+      const rpc = supabase.rpc.bind(supabase) as unknown as (
+        name: string, args: Record<string, unknown>,
+      ) => { abortSignal(signal: AbortSignal): PromiseLike<{ data: TeamOperatorStats[] | null; error: unknown }> };
+      const { data, error } = await rpc('get_team_stats', {
+        p_manager: user!.id,
+        p_start: startStr,
+        p_end: endStr,
+      }).abortSignal(signal);
+      if (error) throw error;
+      return (data || []).map(s => ({
+        ...s,
+        total_operations: Number(s.total_operations),
+        total_invested: Number(s.total_invested),
+        total_return: Number(s.total_return),
+        total_profit: Number(s.total_profit),
+        total_expenses: Number(s.total_expenses),
+        net_profit: Number(s.net_profit),
+      }));
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+  const teamStats = statsQuery.data ?? [];
+  const isLoadingStats = teamMembers.length > 0 && (isLoading || statsQuery.isLoading);
+  const statsError = statsQuery.isError;
+  const fetchTeamStats = () => queryClient.invalidateQueries({ queryKey: ['team-stats', user?.id] });
 
   // Cria a conta de um operador novo (só o gestor).
   // Quem faz o trabalho é a função do servidor create-team-operator, que também confere
@@ -304,11 +293,6 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     }
   }, [user, fetchTeamInfo, fetchTeamMembers, fetchMyTeamInfo]);
 
-  // Sempre que a lista de operadores ou o período mudar, recalcula os números.
-  useEffect(() => {
-    fetchTeamStats();
-  }, [fetchTeamStats]);
-
   // Totais do time inteiro (soma de todos os operadores).
   const teamTotals = {
     totalOperations: teamStats.reduce((sum, s) => sum + s.total_operations, 0),
@@ -327,6 +311,7 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     teamName,
     isLoading,
     isLoadingStats,
+    statsError,
     createOperator,
     removeTeamMember,
     updateNickname,
@@ -337,3 +322,4 @@ export function useTeam(dateRange?: { start: Date; end: Date }) {
     refetch: () => Promise.all([fetchTeamInfo(), fetchTeamMembers(), fetchMyTeamInfo(), fetchTeamStats()]),
   };
 }
+
