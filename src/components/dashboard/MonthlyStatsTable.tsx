@@ -41,7 +41,7 @@ export function MonthlyStatsTable({ data }: MonthlyStatsTableProps) {
             <TableRow>
               <TableHead>Mês</TableHead>
               <TableHead className="text-right">Operações</TableHead>
-              <TableHead className="text-right">Investido</TableHead>
+              <TableHead className="text-right">Investido (operações)</TableHead>
               <TableHead className="text-right">Lucro</TableHead>
               <TableHead className="text-right">Gastos</TableHead>
               <TableHead className="text-right">Balanço</TableHead>
@@ -82,3 +82,4 @@ export function MonthlyStatsTable({ data }: MonthlyStatsTableProps) {
     </div>
   );
 }
+

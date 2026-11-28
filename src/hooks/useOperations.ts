@@ -67,6 +67,7 @@ export function useOperations(dateRange?: FinancialPeriod, userId?: string, show
 
   const invalidateOperations = () => {
     void queryClient.invalidateQueries({ queryKey: ['operations', actorId] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
   };
   const fetchMethods = () => {
     void queryClient.invalidateQueries({ queryKey: ['operation-methods', actorId] });
@@ -166,6 +167,7 @@ export function useOperations(dateRange?: FinancialPeriod, userId?: string, show
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
           void queryClient.invalidateQueries({ queryKey: ['operations', actorId] });
+          void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
         }, 250);
       }).subscribe();
     return () => {

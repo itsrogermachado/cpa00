@@ -16,16 +16,19 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Operation } from '@/hooks/useOperations';
 import { Expense } from '@/hooks/useExpenses';
+import type { OperationalExpense } from '@/hooks/useOperationalExpenses';
+import { businessDate } from '@/lib/financialPeriod';
 
 interface ResultsHeatmapProps {
   operations: Operation[];
   coopChanges?: Array<{ delta: number; created_at: string }>;
   expenses?: Expense[];
+  operationalExpenses?: OperationalExpense[];
 }
 
 const weekDays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-export function ResultsHeatmap({ operations, coopChanges = [], expenses = [] }: ResultsHeatmapProps) {
+export function ResultsHeatmap({ operations, coopChanges = [], expenses = [], operationalExpenses = [] }: ResultsHeatmapProps) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
@@ -47,15 +50,17 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [] }: 
 
     // 2. Cooperation changes (Coop + CPA)
     coopChanges.forEach((change) => {
-      const d = format(new Date(change.created_at), 'yyyy-MM-dd');
+      const d = businessDate(new Date(change.created_at));
       if (!map[d]) map[d] = { profit: 0, ops: 0, invested: 0 };
       map[d].profit += Number(change.delta);
       // We count a coop change as an "operation" in the heatmap summary
       map[d].ops += 1;
     });
 
-    // 3. Expenses
-    expenses.forEach((exp) => {
+    // 3. Effective personal and operational expenses
+    const today = businessDate();
+    [...expenses, ...operationalExpenses].forEach((exp) => {
+      if (exp.expense_date > today) return;
       const d = exp.expense_date;
       if (!map[d]) map[d] = { profit: 0, ops: 0, invested: 0 };
       map[d].profit -= Number(exp.amount);
@@ -64,7 +69,7 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [] }: 
     });
 
     return map;
-  }, [operations, coopChanges, expenses]);
+  }, [operations, coopChanges, expenses, operationalExpenses]);
 
   // Calendar grid
   const calendarDays = useMemo(() => {
@@ -236,3 +241,4 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [] }: 
     </div>
   );
 }
+

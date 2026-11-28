@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { FinancialPeriod, filterByPeriod } from '@/lib/financialPeriod';
+import { businessDate, FinancialPeriod, filterByPeriod } from '@/lib/financialPeriod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchAllPages } from '@/lib/fetchAllPages';
@@ -22,7 +21,7 @@ export interface OperationalExpense {
 }
 
 export function isOpExpenseEffective(expense: OperationalExpense): boolean {
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = businessDate();
   return expense.expense_date <= today;
 }
 
@@ -32,7 +31,7 @@ export function useOperationalExpenses(dateRange?: FinancialPeriod) {
   const { user, isLoading: authLoading } = useAuth();
   const actorId = user?.id;
   const queryClient = useQueryClient();
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = businessDate();
   const expensesQuery = useQuery({
     queryKey: ['operational-expenses', actorId],
     enabled: !!actorId && !authLoading,
@@ -51,6 +50,7 @@ export function useOperationalExpenses(dateRange?: FinancialPeriod) {
   const expenses = useMemo(() => filterByPeriod(allExpenses, exp => exp.expense_date, dateRange), [allExpenses, dateRange]);
   const invalidateExpenses = () => {
     void queryClient.invalidateQueries({ queryKey: ['operational-expenses', actorId] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
   };
 
   const createExpense = async (expense: { category_id: string; description: string; amount: number; expense_date: string }) => {
@@ -90,6 +90,7 @@ export function useOperationalExpenses(dateRange?: FinancialPeriod) {
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
           void queryClient.invalidateQueries({ queryKey: ['operational-expenses', actorId] });
+          void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
         }, 250);
       }).subscribe();
     return () => {

@@ -47,7 +47,7 @@ export function ProfitEvolutionChart({ operations }: ProfitEvolutionChartProps) 
           <div className="p-1.5 rounded-lg bg-success/10">
             <TrendingUp className="h-4 w-4 text-success" />
           </div>
-          <h3 className="text-sm font-medium text-muted-foreground font-display">Evolução do Lucro</h3>
+          <h3 className="text-sm font-medium text-muted-foreground font-display">Evolução do lucro de operações</h3>
         </div>
         <div className="h-[200px] flex items-center justify-center text-muted-foreground/60 text-sm">
           Nenhuma operação no período
@@ -62,7 +62,7 @@ export function ProfitEvolutionChart({ operations }: ProfitEvolutionChartProps) 
         <div className="p-1.5 rounded-lg bg-success/10">
           <TrendingUp className="h-4 w-4 text-success" />
         </div>
-        <h3 className="text-xs sm:text-sm font-medium text-muted-foreground font-display">Evolução do Lucro</h3>
+        <h3 className="text-xs sm:text-sm font-medium text-muted-foreground font-display">Evolução do lucro de operações</h3>
       </div>
       <div className="h-[150px] sm:h-[200px] md:h-[240px]">
         <ResponsiveContainer width="100%" height="100%">
@@ -121,3 +121,4 @@ export function ProfitEvolutionChart({ operations }: ProfitEvolutionChartProps) 
     </div>
   );
 }
+

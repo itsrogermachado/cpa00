@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { format, subMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Operation } from './useOperations';
-import { Expense, isExpenseEffective } from './useExpenses';
+import { Expense } from './useExpenses';
+import type { OperationalExpense } from './useOperationalExpenses';
+import { businessDate } from '@/lib/financialPeriod';
 
 export interface MonthlyData {
   month: string;
@@ -19,45 +21,53 @@ export interface MonthlyData {
 export function useMonthlyComparison(
   operations: Operation[],
   expenses: Expense[],
-  monthsCount: number = 6
+  monthsCount: number = 6,
+  coopChanges: { delta: number; created_at: string }[] = [],
+  operationalExpenses: OperationalExpense[] = []
 ) {
   const monthlyData = useMemo(() => {
     const months: MonthlyData[] = [];
     const now = new Date();
 
-    const byMonth = new Map<string, { count: number; invested: number; returned: number; expenses: number }>();
-    const monthGroup = (key: string) => {
-      let group = byMonth.get(key);
-      if (!group) {
-        group = { count: 0, invested: 0, returned: 0, expenses: 0 };
-        byMonth.set(key, group);
+    const groups = new Map<string, { operationsCount: number; invested: number; returned: number; coopProfit: number; expenses: number }>();
+    const group = (key: string) => {
+      let row = groups.get(key);
+      if (!row) {
+        row = { operationsCount: 0, invested: 0, returned: 0, coopProfit: 0, expenses: 0 };
+        groups.set(key, row);
       }
-      return group;
+      return row;
     };
+    const today = businessDate();
     for (const op of operations) {
-      const group = monthGroup(op.operation_date.slice(0, 7));
-      group.count++;
-      group.invested += Number(op.invested_amount);
-      group.returned += Number(op.return_amount);
+      if (op.operation_date > today) continue;
+      const row = group(op.operation_date.slice(0, 7));
+      row.operationsCount++;
+      row.invested += Number(op.invested_amount);
+      row.returned += Number(op.return_amount);
     }
-    for (const expense of expenses) {
-      if (isExpenseEffective(expense)) monthGroup(expense.expense_date.slice(0, 7)).expenses += Number(expense.amount);
+    for (const change of coopChanges) {
+      const day = businessDate(new Date(change.created_at));
+      if (day <= today) group(day.slice(0, 7)).coopProfit += Number(change.delta);
+    }
+    for (const expense of [...expenses, ...operationalExpenses]) {
+      if (expense.expense_date <= today) group(expense.expense_date.slice(0, 7)).expenses += Number(expense.amount);
     }
     for (let i = monthsCount - 1; i >= 0; i--) {
       const monthDate = subMonths(now, i);
       const monthKey = format(monthDate, 'yyyy-MM');
       const displayMonth = format(monthDate, 'MMM/yy', { locale: ptBR });
-      const group = monthGroup(monthKey);
-      const totalInvested = group.invested;
-      const totalReturn = group.returned;
-      const profit = totalReturn - totalInvested;
-      const totalExpenses = group.expenses;
+      const data = group(monthKey);
+      const totalInvested = data.invested;
+      const totalReturn = data.returned;
+      const profit = totalReturn - totalInvested + data.coopProfit;
+      const totalExpenses = data.expenses;
       const netBalance = profit - totalExpenses;
 
       months.push({
         month: monthKey,
         displayMonth,
-        operationsCount: group.count,
+        operationsCount: data.operationsCount,
         totalInvested,
         totalReturn,
         profit,
@@ -79,7 +89,7 @@ export function useMonthlyComparison(
     }
 
     return months;
-  }, [operations, expenses, monthsCount]);
+  }, [operations, expenses, monthsCount, coopChanges, operationalExpenses]);
 
   const summary = useMemo(() => {
     if (monthlyData.length === 0) {

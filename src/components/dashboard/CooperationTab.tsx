@@ -1,6 +1,8 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useCooperations } from '@/hooks/useCooperations';
+import { FinancialPeriod, businessDate, periodBounds } from '@/lib/financialPeriod';
 import { useCooperationLedger } from '@/hooks/useCooperationLedger';
+import { useCooperations } from '@/hooks/useCooperations';
+import { chamarFuncao } from '@/lib/rpc';
+import { useState, useMemo, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePushNotify } from '@/hooks/usePushNotify';
 import { useRascunho } from '@/hooks/useRascunho';
@@ -58,7 +60,7 @@ const formatCurrency = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
 
 interface CooperationTabProps {
-  dateRange?: { start: Date; end: Date };
+  dateRange?: FinancialPeriod;
 }
 
 export function CooperationTab({ dateRange }: CooperationTabProps) {
@@ -83,99 +85,65 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   const [filterType, setFilterType] = useState<'all' | RecordType>('all');
 
   const recordQuery = useCooperations();
+  const history = useMemo(() => recordQuery.data.map(record => ({
+    ...record,
+    type: record.type === 'cpa' ? 'cpa' : 'coop',
+    child_accounts: Array.isArray(record.child_accounts) ? record.child_accounts as unknown as ChildAccount[] : [],
+  })) as CooperationRecord[], [recordQuery.data]);
+  const { isLoading: historyLoading, isError: historyError, refetch: refetchHistory } = recordQuery;
+
   const ledger = useCooperationLedger();
-  const history = useMemo(() => recordQuery.data.map(record => ({ ...record, type: record.type === 'cpa' ? 'cpa' : 'coop', child_accounts: Array.isArray(record.child_accounts) ? record.child_accounts as unknown as ChildAccount[] : [] })) as CooperationRecord[], [recordQuery.data]);
+  const refetchChanges = ledger.refetch;
   const changesMap = useMemo(() => {
     const map: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
-    for (const change of ledger.data) (map[change.cooperation_id] ??= []).push(change);
+    for (const change of ledger.data) {
+      (map[change.cooperation_id] ??= []).push(change);
+    }
     return map;
   }, [ledger.data]);
-  const isLoading = recordQuery.isLoading || ledger.isLoading;
-  const hasError = recordQuery.isError || ledger.isError;
+  const isLoading = historyLoading || ledger.isLoading;
+  const hasError = historyError || ledger.isError;
 
-  // Filter changes by date range for display purposes
   const filteredChangesMap = useMemo(() => {
-    if (!dateRange) return changesMap;
-    const startStr = format(dateRange.start, 'yyyy-MM-dd');
-    const endStr = format(dateRange.end, 'yyyy-MM-dd');
-    const result: Record<string, Array<{ delta: number; new_total: number; description: string; created_at: string }>> = {};
+    const { start, end } = periodBounds(dateRange);
+    const result: typeof changesMap = {};
     for (const [cid, changes] of Object.entries(changesMap)) {
       const filtered = changes.filter(c => {
-        const changeDate = format(new Date(c.created_at), 'yyyy-MM-dd');
-        return changeDate >= startStr && changeDate <= endStr;
+        const day = businessDate(new Date(c.created_at));
+        return (!start || day >= start) && (!end || day <= end);
       });
       if (filtered.length > 0) result[cid] = filtered;
     }
     return result;
   }, [changesMap, dateRange]);
 
-  // IDs of cooperations with activity in date range
-  const activeCoopIds = useMemo(() => new Set(Object.keys(filteredChangesMap)), [filteredChangesMap]);
-
-  // Date-filtered history
   const dateFilteredHistory = useMemo(() => {
-    if (!dateRange) return history;
-    return history.filter(r => activeCoopIds.has(r.id));
-  }, [history, dateRange, activeCoopIds]);
+    const { start, end } = periodBounds(dateRange);
+    return history.filter(record => {
+      const created = businessDate(new Date(record.created_at));
+      if (end && created > end) return false;
+      // The complete historical list includes records with no movements yet.
+      return !start || created >= start || !!filteredChangesMap[record.id]?.length;
+    });
+  }, [history, dateRange, filteredChangesMap]);
 
   // Save mutation
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const salaryValue = recordType === 'cpa' ? 0 : salary;
-      const total = childAccountsTotal + treasure + salaryValue;
-      if (editingId) {
-        const currentRecord = history.find(r => r.id === editingId);
-        const previousTotal = currentRecord ? currentRecord.total : 0;
-        const delta = total - previousTotal;
-
-        const { error } = await supabase.from('cooperations').update({
-          name: cooperationName,
-          type: recordType,
-          child_accounts: childAccounts as any,
-          treasure,
-          salary: salaryValue,
-          total,
-          previous_total: previousTotal,
-        }).eq('id', editingId);
-        if (error) throw error;
-
-        if (delta !== 0) {
-          const typeLabel = recordType === 'cpa' ? 'CPA' : 'Coop';
-          const { error: changeError } = await supabase.from('cooperation_changes').insert({
-            cooperation_id: editingId,
-            user_id: user!.id,
-            delta,
-            new_total: total,
-            description: `Atualização [${typeLabel}]: ${cooperationName || 'Sem nome'}`,
-          });
-          if (changeError) throw changeError;
-        }
-        // Devolve o que mudou, para a notificação (onSuccess) saber o valor.
-        return { criado: false, delta, total };
-      } else {
-        const typeLabel = recordType === 'cpa' ? 'CPA' : 'Coop';
-        const { data: inserted, error } = await supabase.from('cooperations').insert({
-          user_id: user!.id,
-          name: cooperationName,
-          type: recordType,
-          child_accounts: childAccounts as any,
-          treasure,
-          salary: salaryValue,
-          total,
-          previous_total: 0,
-        }).select('id').single();
-        if (error) throw error;
-
-        const { error: changeError } = await supabase.from('cooperation_changes').insert({
-          cooperation_id: inserted.id,
-          user_id: user!.id,
-          delta: total,
-          new_total: total,
-          description: `Criação [${typeLabel}]: ${cooperationName || 'Sem nome'}`,
-        });
-        if (changeError) throw changeError;
-        return { criado: true, delta: total, total };
-      }
+      const { data, error } = await chamarFuncao<Array<{ created: boolean; delta: number; total: number }>>(
+        'save_cooperation_record', {
+          p_id: editingId,
+          p_name: cooperationName,
+          p_type: recordType,
+          p_child_accounts: childAccounts,
+          p_treasure: treasure,
+          p_salary: recordType === 'cpa' ? 0 : salary,
+        },
+      );
+      if (error) throw error;
+      const result = data?.[0];
+      if (!result) throw new Error('O registro não foi confirmado pelo banco');
+      return { criado: result.created, delta: Number(result.delta), total: Number(result.total) };
     },
     onSuccess: (resultado) => {
       // Notificação para o próprio usuário: cooperação/CPA registrada ou atualizada.
@@ -190,7 +158,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       }
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ queryKey: ['admin-cooperation-changes', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });
       toast({ title: editingId ? 'Registro atualizado!' : 'Registro salvo com sucesso!' });
       resetEditor();
     },
@@ -208,7 +176,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
-      queryClient.invalidateQueries({ queryKey: ['admin-cooperation-changes', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });
       toast({ title: 'Registro excluído' });
     },
   });
@@ -308,17 +276,18 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   const visibleHistory = filteredHistory.slice(pageStart, pageStart + ITEMS_PER_PAGE);
   useEffect(() => { setRequestedPage(1); }, [dateRange, filterType]);
 
+
   // Compute summary from deltas in the date range
   const coopDeltaTotal = useMemo(() => {
     let coop = 0, cpa = 0;
     for (const record of dateFilteredHistory) {
       const changes = filteredChangesMap[record.id] || [];
-      const delta = changes.reduce((s, c) => s + Number(c.delta), 0);
+      const delta = !dateRange || dateRange.allTime ? Number(record.total) : changes.reduce((s, c) => s + Number(c.delta), 0);
       if (record.type === 'cpa') cpa += delta;
       else coop += delta;
     }
     return { coop, cpa, overall: coop + cpa };
-  }, [dateFilteredHistory, filteredChangesMap]);
+  }, [dateFilteredHistory, filteredChangesMap, dateRange]);
 
   const typeBadge = (type: RecordType) => (
     <Badge
@@ -589,7 +558,7 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
         <Card className="border-destructive/30">
           <CardContent className="py-6 text-center space-y-2">
             <p className="text-sm text-destructive">Não foi possível carregar todo o histórico.</p>
-            <Button variant="outline" size="sm" onClick={() => { void Promise.all([recordQuery.refetch(), ledger.refetch()]); }}>
+            <Button variant="outline" size="sm" onClick={() => { void Promise.all([refetchHistory(), refetchChanges()]); }}>
               Tentar novamente
             </Button>
           </CardContent>
