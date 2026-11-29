@@ -1,86 +1,49 @@
+import { FinancialPeriod } from '@/lib/financialPeriod';
 import { useMemo } from 'react';
 import { StatsCard } from './StatsCard';
 import { ProfitEvolutionChart } from './ProfitEvolutionChart';
 import { useOperations } from '@/hooks/useOperations';
-import { useExpenses } from '@/hooks/useExpenses';
 import { useAllUsers } from '@/hooks/useAllUsers';
-import { useAdminCooperationChanges } from '@/hooks/useAdminCooperationChanges';
+import { useFinancialSummary } from '@/hooks/useFinancialSummary';
 import { Button } from '@/components/ui/button';
 import { Receipt, Wallet, TrendingUp, Users, Trophy } from 'lucide-react';
 
 interface AdminGlobalTabProps {
-  dateRange: { start: Date; end: Date };
+  dateRange: FinancialPeriod;
 }
 
 export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
   const { operations, isLoading: opsLoading, isError: opsError, refetch: refetchOperations } = useOperations(dateRange, undefined, true);
-  const { effectiveExpenses, isLoading: expLoading, isError: expError, refetch: refetchExpenses } = useExpenses(dateRange, undefined, true);
   const { users, isLoading: usersLoading, isError: usersError, refetch: refetchUsers } = useAllUsers();
-
-  const coopQuery = useAdminCooperationChanges(dateRange);
-  const allCoopChanges = coopQuery.data;
-  const isLoading = opsLoading || expLoading || usersLoading || coopQuery.isLoading;
-  const isError = opsError || expError || usersError || coopQuery.isError;
-
-  // Build per-user coop totals
-  const coopByUser = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of allCoopChanges) {
-      map.set(c.user_id, (map.get(c.user_id) ?? 0) + Number(c.delta));
-    }
-    return map;
-  }, [allCoopChanges]);
-
-  const stats = useMemo(() => {
-    const totalInvested = operations.reduce((sum, op) => sum + Number(op.invested_amount), 0);
-    const totalReturn = operations.reduce((sum, op) => sum + Number(op.return_amount), 0);
-    const totalCoopDelta = allCoopChanges.reduce((sum, c) => sum + Number(c.delta), 0);
-    const profit = totalReturn - totalInvested + totalCoopDelta;
-    return { totalInvested, totalReturn, profit };
-  }, [operations, allCoopChanges]);
+  const summary = useFinancialSummary(dateRange, true);
+  const stats = useMemo(() => (summary.data ?? []).reduce((total, row) => ({
+    totalOperations: total.totalOperations + row.operations_count,
+    totalInvested: total.totalInvested + row.total_invested,
+    profit: total.profit + row.gross_profit,
+  }), { totalOperations: 0, totalInvested: 0, profit: 0 }), [summary.data]);
 
   const userRankings = useMemo(() => {
-    const userProfits: Record<string, { userId: string; name: string; profit: number }> = {};
-
-    operations.forEach(op => {
-      const userId = op.user_id;
-      if (!userProfits[userId]) {
-        const user = users.find(u => u.id === userId);
-        userProfits[userId] = {
-          userId,
-          name: user?.full_name || 'Usuário desconhecido',
-          profit: 0,
-        };
-      }
-      userProfits[userId].profit += Number(op.return_amount) - Number(op.invested_amount);
-    });
-
-    // Add coop deltas per user
-    for (const [userId, coopTotal] of coopByUser.entries()) {
-      if (!userProfits[userId]) {
-        const user = users.find(u => u.id === userId);
-        userProfits[userId] = {
-          userId,
-          name: user?.full_name || 'Usuário desconhecido',
-          profit: 0,
-        };
-      }
-      userProfits[userId].profit += coopTotal;
-    }
-
-    return Object.values(userProfits).sort((a, b) => b.profit - a.profit).slice(0, 5);
-  }, [operations, users, coopByUser]);
+    const usersById = new Map(users.map(user => [user.id, user]));
+    return (summary.data ?? [])
+      .filter(row => row.operations_count > 0 || row.coop_records > 0 || row.cpa_records > 0)
+      .map(row => ({
+        userId: row.user_id,
+        name: usersById.get(row.user_id)?.full_name || 'Usuário desconhecido',
+        profit: row.gross_profit,
+      }))
+      .sort((a,b) => b.profit - a.profit).slice(0,5);
+  }, [users, summary.data]);
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
-  if (isError) {
+  if (summary.isError || usersError) {
     return <div role="alert" className="space-y-2 p-4">
       <p>Não foi possível carregar os totais globais.</p>
-      <Button variant="outline" size="sm" onClick={() => { void Promise.all([refetchOperations(), refetchExpenses(), refetchUsers(), coopQuery.refetch()]); }}>Tentar novamente</Button>
+      <Button variant="outline" size="sm" onClick={() => { void Promise.all([summary.refetch(), refetchUsers()]); }}>Tentar novamente</Button>
     </div>;
   }
-  if (isLoading) {
+  if (summary.isLoading || usersLoading) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
@@ -98,7 +61,7 @@ export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
         />
         <StatsCard
           title="Total Operações"
-          value={String(operations.length)}
+          value={String(stats.totalOperations)}
           icon={<Receipt className="h-5 w-5 text-muted-foreground" />}
         />
         <StatsCard
@@ -114,7 +77,9 @@ export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
         />
       </div>
 
-      <ProfitEvolutionChart operations={operations} />
+      {opsLoading ? <p className="text-sm text-muted-foreground">Carregando evolução de operações…</p>
+        : opsError ? <Button variant="outline" onClick={() => void refetchOperations()}>Recarregar gráfico</Button>
+        : <ProfitEvolutionChart operations={operations} />}
 
       <div className="bg-card border border-border rounded-lg p-5 shadow-elegant">
         <div className="flex items-center gap-2 mb-4">

@@ -1,7 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
-import { FinancialPeriod, filterByPeriod } from '@/lib/financialPeriod';
+import { businessDate, FinancialPeriod, filterByPeriod } from '@/lib/financialPeriod';
 import { fetchAllPages } from '@/lib/fetchAllPages';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -29,7 +28,7 @@ export interface ExpenseCategory {
 
 // Helper function to check if an expense is effective (date <= today)
 export function isExpenseEffective(expense: Expense): boolean {
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = businessDate();
   return expense.expense_date <= today;
 }
 
@@ -41,7 +40,7 @@ export function useExpenses(dateRange?: FinancialPeriod, userId?: string, showAl
   const queryClient = useQueryClient();
   const actorId = user?.id;
   const scope = showAll && isAdmin ? 'all' : (isAdmin && userId ? userId : actorId);
-  const today = format(new Date(), 'yyyy-MM-dd');
+  const today = businessDate();
   const enabled = !!actorId && !authLoading;
 
   const categoriesQuery = useQuery({
@@ -85,11 +84,13 @@ export function useExpenses(dateRange?: FinancialPeriod, userId?: string, showAl
   const fetchCategories = () => {
     void queryClient.invalidateQueries({ queryKey: ['expense-categories', actorId] });
     void queryClient.invalidateQueries({ queryKey: ['expenses', actorId] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
     void queryClient.invalidateQueries({ queryKey: ['upcoming-expenses', actorId] });
     void queryClient.invalidateQueries({ queryKey: ['operational-expenses', actorId] });
   };
   const invalidateExpenses = () => {
     void queryClient.invalidateQueries({ queryKey: ['expenses', actorId] });
+    void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
     void queryClient.invalidateQueries({ queryKey: ['upcoming-expenses', actorId] });
   };
 
@@ -178,6 +179,7 @@ export function useExpenses(dateRange?: FinancialPeriod, userId?: string, showAl
         if (refreshTimer) clearTimeout(refreshTimer);
         refreshTimer = setTimeout(() => {
           void queryClient.invalidateQueries({ queryKey: ['expenses', actorId] });
+          void queryClient.invalidateQueries({ queryKey: ['financial-summary', actorId] });
           void queryClient.invalidateQueries({ queryKey: ['upcoming-expenses', actorId] });
         }, 250);
       }).subscribe();

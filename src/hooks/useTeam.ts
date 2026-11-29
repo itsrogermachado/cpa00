@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FinancialPeriod, periodBounds } from '@/lib/financialPeriod';
+import { FinancialPeriod, periodBounds, businessDate } from '@/lib/financialPeriod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -145,8 +145,8 @@ export function useTeam(dateRange?: FinancialPeriod) {
   // Use the existing database RPC. A new period has its own cache entry,
   // so a slow request from a previous period cannot replace the current data.
   const { start, end } = periodBounds(dateRange);
-  const startStr = start || '1900-01-01';
-  const endStr = end || '2999-12-31';
+  const startStr = start;
+  const endStr = end || businessDate();
   const membershipKey = teamMembers.map(member => member.operator_id + ':' + (member.nickname || '')).sort().join('|');
   const statsQuery = useQuery({
     queryKey: ['team-stats', user?.id, startStr, endStr, membershipKey],

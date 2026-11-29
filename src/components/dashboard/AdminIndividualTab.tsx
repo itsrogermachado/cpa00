@@ -1,7 +1,8 @@
+import { FinancialPeriod } from '@/lib/financialPeriod';
 import { useMemo, useState } from 'react';
 import { useAllUsers } from '@/hooks/useAllUsers';
-import { useAdminCooperationChanges } from '@/hooks/useAdminCooperationChanges';
-import { useOperations } from '@/hooks/useOperations';
+import { useFinancialSummary } from '@/hooks/useFinancialSummary';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -22,7 +23,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 interface AdminIndividualTabProps {
-  dateRange: { start: Date; end: Date };
+  dateRange: FinancialPeriod;
 }
 
 export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
@@ -30,48 +31,19 @@ export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   
   const { users, isLoading: usersLoading, isError: usersError, refetch: refetchUsers } = useAllUsers();
-  const { operations: allOperations, isLoading: opsLoading, isError: opsError, refetch: refetchOperations } = useOperations(dateRange, undefined, true);
-
-  const coopQuery = useAdminCooperationChanges(dateRange);
-  const allCoopChanges = coopQuery.data;
-  const isLoading = usersLoading || opsLoading || coopQuery.isLoading;
-  const isError = usersError || opsError || coopQuery.isError;
-
-  // Build per-user coop totals
-  const coopByUser = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of allCoopChanges) {
-      map.set(c.user_id, (map.get(c.user_id) ?? 0) + Number(c.delta));
-    }
-    return map;
-  }, [allCoopChanges]);
-
+  const summary = useFinancialSummary(dateRange, true);
+  const isLoading = usersLoading || summary.isLoading;
   const usersProfits = useMemo(() => {
-    const perUser = new Map<string, { invested: number; returned: number; count: number }>();
-    for (const op of allOperations) {
-      const group = perUser.get(op.user_id) ?? { invested: 0, returned: 0, count: 0 };
-      group.invested += Number(op.invested_amount);
-      group.returned += Number(op.return_amount);
-      group.count++;
-      perUser.set(op.user_id, group);
-    }
-    return users
-      .map(user => {
-        const group = perUser.get(user.id);
-        const opsProfit = (group?.returned ?? 0) - (group?.invested ?? 0);
-        const coopDelta = coopByUser.get(user.id) ?? 0;
-        const profit = opsProfit + coopDelta;
-
-        return {
-          ...user,
-          profit,
-          operationsCount: group?.count ?? 0,
-        };
-      })
-      .sort((a, b) => b.profit - a.profit);
-  }, [users, allOperations, coopByUser]);
+    const summaryByUser = new Map((summary.data ?? []).map(row => [row.user_id, row]));
+    return users.map(user => ({
+      ...user,
+      profit: summaryByUser.get(user.id)?.gross_profit ?? 0,
+      operationsCount: summaryByUser.get(user.id)?.operations_count ?? 0,
+    })).sort((a, b) => b.profit - a.profit);
+  }, [users, summary.data]);
 
   const filteredUsers = useMemo(() => {
     if (!searchQuery.trim()) return usersProfits;
@@ -110,6 +82,7 @@ export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
 
       toast.success(`Usuário "${deleteTarget.name}" excluído com sucesso`);
       refetchUsers();
+      void queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });
     } catch (err: any) {
       toast.error(err.message || 'Erro ao excluir usuário');
     } finally {
@@ -118,10 +91,10 @@ export function AdminIndividualTab({ dateRange }: AdminIndividualTabProps) {
     }
   };
 
-  if (isError) {
+  if (summary.isError || usersError) {
     return <Card><CardContent className="p-6 space-y-2" role="alert">
       <p>Não foi possível carregar os resultados individuais.</p>
-      <Button variant="outline" size="sm" onClick={() => { void Promise.all([refetchOperations(), refetchUsers(), coopQuery.refetch()]); }}>Tentar novamente</Button>
+      <Button variant="outline" size="sm" onClick={() => { void Promise.all([summary.refetch(), refetchUsers()]); }}>Tentar novamente</Button>
     </CardContent></Card>;
   }
   if (isLoading) {

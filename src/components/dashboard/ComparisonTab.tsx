@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
-import { endOfMonth } from 'date-fns';
 import type { Operation } from '@/hooks/useOperations';
 import type { Expense } from '@/hooks/useExpenses';
-import { filterByPeriod } from '@/lib/financialPeriod';
+import type { OperationalExpense } from '@/hooks/useOperationalExpenses';
+import { useFinancialSummary } from '@/hooks/useFinancialSummary';
+import { businessDate, FinancialPeriod } from '@/lib/financialPeriod';
 import { useMonthlyComparison } from '@/hooks/useMonthlyComparison';
 import { MonthlyComparisonChart } from './MonthlyComparisonChart';
 import { TrendLineChart } from './TrendLineChart';
@@ -14,21 +15,21 @@ import { TrendingUp, Calendar, Trophy, BarChart3 } from 'lucide-react';
 interface ComparisonTabProps {
   operations: Operation[];
   expenses: Expense[];
+  operationalExpenses: OperationalExpense[];
+  coopChanges: { delta: number; created_at: string }[];
   isLoading: boolean;
   isError: boolean;
 }
 
-export function ComparisonTab({ operations: allOperations, expenses: allExpenses, isLoading, isError }: ComparisonTabProps) {
+export function ComparisonTab({ operations, expenses, operationalExpenses, coopChanges, isLoading, isError }: ComparisonTabProps) {
   const [monthsCount, setMonthsCount] = useState(0); // 0 = total
 
-  // Fetch full history independent of Dashboard date filter
-  const fullRange = useMemo(() => ({
-    start: new Date(2020, 0, 1), // desde o início possível do projeto
-    end: endOfMonth(new Date()),
-  }), []);
-
-  const operations = useMemo(() => filterByPeriod(allOperations, op => op.operation_date, fullRange), [allOperations, fullRange]);
-  const expenses = useMemo(() => filterByPeriod(allExpenses, exp => exp.expense_date, fullRange), [allExpenses, fullRange]);
+  const totalPeriod: FinancialPeriod = {
+    start: new Date(1900, 0, 1),
+    end: new Date(),
+    allTime: true,
+  };
+  const allTimeSummary = useFinancialSummary(totalPeriod, false, monthsCount === 0);
 
   // When monthsCount is 0 (Total), calculate actual months span from earliest data
   const effectiveMonths = useMemo(() => {
@@ -36,22 +37,29 @@ export function ComparisonTab({ operations: allOperations, expenses: allExpenses
     const allDates = [
       ...operations.map(op => op.operation_date),
       ...expenses.map(exp => exp.expense_date),
+      ...operationalExpenses.map(exp => exp.expense_date),
+      ...coopChanges.map(ch => businessDate(new Date(ch.created_at))),
     ];
     if (allDates.length === 0) return 6;
     const earliest = allDates.sort()[0];
-    const earliestDate = new Date(earliest);
+    const [year, month] = earliest.split('-').map(Number);
+    const earliestDate = new Date(year, month - 1, 1);
     const now = new Date();
     const diff = (now.getFullYear() - earliestDate.getFullYear()) * 12 + (now.getMonth() - earliestDate.getMonth()) + 1;
     return Math.max(diff, 1);
-  }, [monthsCount, operations, expenses]);
+  }, [monthsCount, operations, expenses, operationalExpenses, coopChanges]);
 
-  const { monthlyData, summary } = useMonthlyComparison(operations, expenses, effectiveMonths);
+  const { monthlyData, summary } = useMonthlyComparison(operations, expenses, effectiveMonths, coopChanges, operationalExpenses);
 
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 
   if (isError) return <p className="text-sm text-muted-foreground">O comparativo depende do carregamento completo do histórico.</p>;
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando comparativo…</p>;
+  const totalSummary = monthsCount === 0 && !allTimeSummary.isError ? allTimeSummary.data?.[0] : undefined;
+  const totalValue = monthsCount === 0
+    ? (totalSummary ? formatCurrency(totalSummary.net_profit) : '—')
+    : formatCurrency(summary.totalProfit);
 
   return (
     <div className="space-y-6">
@@ -80,9 +88,9 @@ export function ComparisonTab({ operations: allOperations, expenses: allExpenses
         />
         <StatsCard
           title="Total Acumulado"
-          value={formatCurrency(summary.totalProfit)}
+          value={totalValue}
           icon={<TrendingUp className="h-5 w-5 text-muted-foreground" />}
-          trend={summary.totalProfit >= 0 ? 'up' : 'down'}
+          trend={(totalSummary?.net_profit ?? summary.totalProfit) >= 0 ? 'up' : 'down'}
         />
         <StatsCard
           title="Melhor Mês"
@@ -97,6 +105,10 @@ export function ComparisonTab({ operations: allOperations, expenses: allExpenses
         />
       </div>
 
+      {monthsCount === 0 && allTimeSummary.isError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar o total atual. <button type="button" className="underline" onClick={() => void allTimeSummary.refetch()}>Tentar novamente</button></p>}
+      {monthsCount === 0 && (totalSummary?.history_mismatches ?? 0) > 0 && (
+        <p className="text-xs text-muted-foreground">O total atual usa os registros salvos. Os gráficos mensais refletem os movimentos registrados no histórico.</p>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <MonthlyComparisonChart data={monthlyData} />
         <TrendLineChart data={monthlyData} trend={summary.trend} />

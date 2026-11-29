@@ -3,71 +3,41 @@ import { cn } from '@/lib/utils';
 import { TrendingUp } from 'lucide-react';
 import { useMemo } from 'react';
 
-interface CoopChangeTyped {
-  delta: number;
-  cooperation_id: string;
-  cooperations: { type: string } | null;
-}
+import type { FinancialSummary } from '@/hooks/useFinancialSummary';
 
 interface ProfitByMethodCardProps {
   operations: Operation[];
   methods: OperationMethod[];
-  coopChanges?: CoopChangeTyped[];
+  summary: FinancialSummary;
 }
 
-export function ProfitByMethodCard({ operations, methods, coopChanges = [] }: ProfitByMethodCardProps) {
+export function ProfitByMethodCard({ operations, methods, summary }: ProfitByMethodCardProps) {
   const allItems = useMemo(() => {
-    // Operation methods
-    const methodItems = methods.map(method => {
-      const methodOperations = operations.filter(op => op.method_id === method.id);
-      const totalInvested = methodOperations.reduce((sum, op) => sum + Number(op.invested_amount), 0);
-      const totalReturn = methodOperations.reduce((sum, op) => sum + Number(op.return_amount), 0);
-      const displayName = method.name.toLowerCase() === 'cpa' ? 'CPA (Operações)' : method.name;
-      return { 
-        id: method.id, 
-        name: displayName, 
-        color: method.color, 
-        profit: totalReturn - totalInvested, 
-        count: methodOperations.length 
+    const methodById = new Map(methods.map(method => [method.id, method]));
+    const groups = new Map<string, { id: string; name: string; color: string; profit: number; count: number }>();
+    for (const op of operations) {
+      const id = op.method_id ?? 'unclassified';
+      const method = methodById.get(id) ?? op.method;
+      const name = method?.name ?? 'Sem método';
+      const item = groups.get(id) ?? {
+        id, name: name.toLowerCase() === 'cpa' ? 'CPA (Operações)' : name,
+        color: method?.color ?? '#64748b', profit: 0, count: 0,
       };
-    }).filter(item => item.count > 0);
-
-    // Coop + CPA from cooperation_changes
-    const coopTotal = coopChanges
-      .filter(c => (c.cooperations?.type ?? 'coop') === 'coop')
-      .reduce((sum, c) => sum + Number(c.delta), 0);
-    const coopCount = coopChanges
-      .filter(c => (c.cooperations?.type ?? 'coop') === 'coop').length;
-
-    const cpaTotal = coopChanges
-      .filter(c => c.cooperations?.type === 'cpa')
-      .reduce((sum, c) => sum + Number(c.delta), 0);
-    const cpaCount = coopChanges
-      .filter(c => c.cooperations?.type === 'cpa').length;
-
-    if (coopCount > 0) {
-      methodItems.push({
-        id: 'virtual-coop',
-        name: 'Cooperação',
-        color: '#3b82f6', // blue
-        profit: coopTotal,
-        count: coopCount,
-      });
+      item.profit += Number(op.return_amount) - Number(op.invested_amount);
+      item.count += 1;
+      groups.set(id, item);
     }
-
-    if (cpaCount > 0) {
-      methodItems.push({
-        id: 'virtual-cpa',
-        name: 'CPA (Coop + CPA)',
-        color: '#f59e0b', // amber
-        profit: cpaTotal,
-        count: cpaCount,
-      });
-    }
-
-    // Sort by profit descending
-    return methodItems.sort((a, b) => b.profit - a.profit);
-  }, [operations, methods, coopChanges]);
+    const items = [...groups.values()];
+    if (summary.coop_records > 0) items.push({
+      id: 'virtual-coop', name: 'Cooperação', color: '#3b82f6',
+      profit: summary.cooperation_profit, count: summary.coop_records,
+    });
+    if (summary.cpa_records > 0) items.push({
+      id: 'virtual-cpa', name: 'CPA (Coop + CPA)', color: '#f59e0b',
+      profit: summary.cpa_profit, count: summary.cpa_records,
+    });
+    return items.sort((a, b) => b.profit - a.profit);
+  }, [operations, methods, summary]);
 
   const maxProfit = Math.max(...allItems.map(p => Math.abs(p.profit)), 1);
 
@@ -134,3 +104,4 @@ export function ProfitByMethodCard({ operations, methods, coopChanges = [] }: Pr
     </div>
   );
 }
+
