@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { businessDate, FinancialPeriod, filterByPeriod } from '@/lib/financialPeriod';
+import { businessDate, FinancialPeriod, filterByPeriod, periodBounds } from '@/lib/financialPeriod';
 import { fetchAllPages } from '@/lib/fetchAllPages';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -42,20 +42,22 @@ export function useExpenses(dateRange?: FinancialPeriod, userId?: string, showAl
   const scope = showAll && isAdmin ? 'all' : (isAdmin && userId ? userId : actorId);
   const today = businessDate();
   const enabled = !!actorId && !authLoading;
+  const { start, end } = periodBounds(dateRange);
 
   const categoriesQuery = useQuery({
     queryKey: ['expense-categories', actorId],
     enabled,
     queryFn: async ({ signal }) => {
+      if (!actorId) return [];
       const { data, error } = await supabase.from('expense_categories').select('*')
-        .eq('user_id', actorId!).order('name').abortSignal(signal);
+        .eq('user_id', actorId).order('name').abortSignal(signal);
       if (error) throw error;
       return data ?? [];
     },
   });
 
   const expensesQuery = useQuery({
-    queryKey: ['expenses', actorId, scope],
+    queryKey: ['expenses', actorId, scope, start, end],
     enabled,
     refetchOnWindowFocus: true,
     queryFn: ({ signal }) => fetchAllPages((from, to) => {
@@ -64,21 +66,29 @@ export function useExpenses(dateRange?: FinancialPeriod, userId?: string, showAl
         .order('expense_date', { ascending: false })
         .order('created_at', { ascending: false })
         .order('id', { ascending: false });
-      if (scope !== 'all') query = query.eq('user_id', scope!);
+      if (scope !== 'all') {
+        if (!scope) return Promise.resolve({ data: [], error: null });
+        query = query.eq('user_id', scope);
+      }
+      if (start) query = query.gte('expense_date', start);
+      if (end) query = query.lte('expense_date', end);
       return query.range(from, to).abortSignal(signal);
     }),
   });
 
   // When the complete personal history is already loaded, derive upcoming
   // expenses from it and avoid making a second request.
-  const deriveUpcoming = scope === actorId;
+  const deriveUpcoming = scope === actorId && !start && !end;
   const upcomingQuery = useQuery({
     queryKey: ['upcoming-expenses', actorId, today],
     enabled: enabled && !deriveUpcoming && !showAll,
-    queryFn: ({ signal }) => fetchAllPages((from, to) => supabase.from('expenses')
+    queryFn: ({ signal }) => {
+      if (!actorId) return [];
+      return fetchAllPages((from, to) => supabase.from('expenses')
       .select('*, category:expense_categories(id, name, color)')
-      .eq('user_id', actorId!).gt('expense_date', today)
-      .order('expense_date').order('id').range(from,to).abortSignal(signal)),
+      .eq('user_id', actorId).gt('expense_date', today)
+      .order('expense_date').order('id').range(from,to).abortSignal(signal));
+    },
   });
 
   const fetchCategories = () => {

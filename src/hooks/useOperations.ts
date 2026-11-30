@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FinancialPeriod, filterByPeriod } from '@/lib/financialPeriod';
+import { FinancialPeriod, filterByPeriod, periodBounds } from '@/lib/financialPeriod';
 import { fetchAllPages } from '@/lib/fetchAllPages';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -37,6 +37,7 @@ export function useOperations(dateRange?: FinancialPeriod, userId?: string, show
   const actorId = user?.id;
   const scope = showAll && isAdmin ? 'all' : (isAdmin && userId ? userId : actorId);
   const enabled = !!actorId && !authLoading;
+  const { start, end } = periodBounds(dateRange);
 
   const methodsQuery = useQuery({
     queryKey: ['operation-methods', actorId],
@@ -51,7 +52,7 @@ export function useOperations(dateRange?: FinancialPeriod, userId?: string, show
   });
 
   const operationsQuery = useQuery({
-    queryKey: ['operations', actorId, scope],
+    queryKey: ['operations', actorId, scope, start, end],
     enabled,
     refetchOnWindowFocus: true,
     queryFn: ({ signal }) => fetchAllPages((from, to) => {
@@ -60,7 +61,12 @@ export function useOperations(dateRange?: FinancialPeriod, userId?: string, show
         .order('operation_date', { ascending: false })
         .order('created_at', { ascending: false })
         .order('id', { ascending: false });
-      if (scope !== 'all') query = query.eq('user_id', scope!);
+      if (scope !== 'all') {
+        if (!scope) return Promise.resolve({ data: [], error: null });
+        query = query.eq('user_id', scope);
+      }
+      if (start) query = query.gte('operation_date', start);
+      if (end) query = query.lte('operation_date', end);
       return query.range(from, to).abortSignal(signal);
     }),
   });

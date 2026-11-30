@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { businessDate, FinancialPeriod, filterByPeriod } from '@/lib/financialPeriod';
+import { businessDate, FinancialPeriod, filterByPeriod, periodBounds } from '@/lib/financialPeriod';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchAllPages } from '@/lib/fetchAllPages';
@@ -32,17 +32,21 @@ export function useOperationalExpenses(dateRange?: FinancialPeriod) {
   const actorId = user?.id;
   const queryClient = useQueryClient();
   const today = businessDate();
+  const { start, end } = periodBounds(dateRange);
   const expensesQuery = useQuery({
-    queryKey: ['operational-expenses', actorId],
+    queryKey: ['operational-expenses', actorId, start, end],
     enabled: !!actorId && !authLoading,
     refetchOnWindowFocus: true,
     queryFn: ({ signal }) => fetchAllPages((from, to) => {
-      const query = supabase.from('operational_expenses')
+      if (!actorId) return Promise.resolve({ data: [], error: null });
+      let query = supabase.from('operational_expenses')
         .select('*, category:expense_categories(id, name, color)')
-        .eq('user_id', actorId!)
+        .eq('user_id', actorId)
         .order('expense_date', { ascending: false })
         .order('created_at', { ascending: false })
         .order('id', { ascending: false });
+      if (start) query = query.gte('expense_date', start);
+      if (end) query = query.lte('expense_date', end);
       return query.range(from, to).abortSignal(signal);
     }),
   });

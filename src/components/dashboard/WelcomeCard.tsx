@@ -10,7 +10,7 @@ interface WelcomeCardProps {
   todayProfit: number;
   todayOperations: number;
   dailyGoalProgress: number;
-  allOperations: Operation[];
+  allOperations: Pick<Operation, 'operation_date' | 'invested_amount' | 'return_amount'>[];
 }
 
 export function WelcomeCard({

@@ -5,6 +5,9 @@ import { startOfMonth, endOfMonth, startOfWeek, format } from 'date-fns';
 import { FinancialPeriod, filterByPeriod, businessDate } from '@/lib/financialPeriod';
 import { useFinancialSummary } from '@/hooks/useFinancialSummary';
 import { useCooperationLedger } from '@/hooks/useCooperationLedger';
+import { useOperationActivity } from '@/hooks/useOperationActivity';
+import { dashboardReadPeriod } from '@/lib/dashboardReadPeriod';
+import { countOutcomeStreak } from '@/lib/operationStreak';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOperations, Operation } from '@/hooks/useOperations';
@@ -86,9 +89,11 @@ export default function Dashboard() {
     end: endOfMonth(new Date()),
   });
 
-  // One complete, cached history per data source. Changing the period only
-  // filters existing rows, instead of reloading the entire history twice.
-  const { operations: allTimeOperations, methods, isLoading: opsLoading, isError: opsError, refetch: refetchOperations, createOperation, updateOperation, deleteOperation, createMethod, deleteMethod } = useOperations();
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const readPeriod = useMemo(() => dashboardReadPeriod(dateRange, calendarMonth, currentTab === 'comparison'), [dateRange, calendarMonth, currentTab]);
+  const activity = useOperationActivity();
+  // Só o comparativo e o filtro Total precisam do histórico completo.
+  const { operations: allTimeOperations, methods, isLoading: opsLoading, isError: opsError, refetch: refetchOperations, createOperation, updateOperation, deleteOperation, createMethod, deleteMethod } = useOperations(readPeriod);
   const operations = useMemo(() => filterByPeriod(allTimeOperations, op => op.operation_date, dateRange), [allTimeOperations, dateRange]);
   const goalsOperations = useMemo(() => {
     const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd');
@@ -96,13 +101,13 @@ export default function Dashboard() {
     return allTimeOperations.filter(op => op.operation_date >= monthStart && op.operation_date <= monthEnd);
   }, [allTimeOperations]);
   const { profile } = useProfile();
-  const { expenses: allTimeExpenses, upcomingExpenses, categories, isLoading: expLoading, isError: expError, refetch: refetchExpenses, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses();
+  const { expenses: allTimeExpenses, upcomingExpenses, categories, isLoading: expLoading, isError: expError, refetch: refetchExpenses, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses(readPeriod);
   const expenses = useMemo(() => filterByPeriod(allTimeExpenses, exp => exp.expense_date, dateRange), [allTimeExpenses, dateRange]);
   const { goals, createGoal, updateGoal, deleteGoal } = useGoals();
-  const { expenses: allTimeOpExpenses, isLoading: opExpLoading, isError: opExpError, refetch: refetchOpExpenses, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses();
+  const { expenses: allTimeOpExpenses, isLoading: opExpLoading, isError: opExpError, refetch: refetchOpExpenses, createExpense: createOpExpense, updateExpense: updateOpExpense, deleteExpense: deleteOpExpense } = useOperationalExpenses(readPeriod);
   const opExpenses = useMemo(() => filterByPeriod(allTimeOpExpenses, exp => exp.expense_date, dateRange), [allTimeOpExpenses, dateRange]);
 
-  const ledger = useCooperationLedger();
+  const ledger = useCooperationLedger(readPeriod);
   const allTimeCoopChanges = ledger.data;
   const goalsCoopChanges = useMemo(() => {
     const start = format(startOfMonth(new Date()), 'yyyy-MM-dd');
@@ -155,9 +160,7 @@ export default function Dashboard() {
   // Welcome splash
   const [showWelcomeSplash, setShowWelcomeSplash] = useState(true);
 
-  const isNewUser = useMemo(() => {
-    return !opsLoading && allTimeOperations.length === 0;
-  }, [opsLoading, allTimeOperations]);
+  const isNewUser = activity.isNewUser;
 
   const handleWelcomeSplashFinish = useCallback(() => setShowWelcomeSplash(false), []);
 
@@ -289,10 +292,22 @@ export default function Dashboard() {
     notes?: string;
   }) => {
     const editando = editingOperation;
+    const lucro = Number(data.return_amount) - Number(data.invested_amount);
+    let streak: number | undefined;
+    if (!editando && user) {
+      try {
+        const actorId = user.id;
+        streak = 1 + await countOutcomeStreak(lucro >= 0, (from, to) => supabase.from('operations')
+          .select('invested_amount, return_amount').eq('user_id', actorId)
+          .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to));
+      } catch {
+        // Uma falha na leitura da sequência não impede salvar a operação.
+        streak = undefined;
+      }
+    }
     const result = editando ? await updateOperation(editando.id, data) : await createOperation(data);
     if (result.error) return result;
 
-    const lucro = Number(data.return_amount) - Number(data.invested_amount);
     const methodName = methods.find(m => m.id === data.method_id)?.name;
 
     if (editando) {
@@ -302,16 +317,6 @@ export default function Dashboard() {
 
     const today = businessDate();
     const ehHoje = data.operation_date === today;
-
-    // Sequência: quantas operações seguidas (das mais recentes para trás) tiveram o mesmo resultado
-    // que esta (todas Green ou todas Red), contando com a nova.
-    const ordenadas = [...allTimeOperations].sort((a, b) => b.created_at.localeCompare(a.created_at));
-    let streak = 1;
-    for (const op of ordenadas) {
-      const l = Number(op.return_amount) - Number(op.invested_amount);
-      if ((l >= 0) !== (lucro >= 0)) break;
-      streak++;
-    }
 
     notify(lucro >= 0 ? 'op_profit' : 'op_loss', {
       methodName,
@@ -520,7 +525,7 @@ export default function Dashboard() {
                       if (!dailyGoal) return 0;
                       return Math.min((goalsProfit.todayProfit / dailyGoal.target_amount) * 100, 100);
                     })()}
-                    allOperations={allTimeOperations}
+                    allOperations={activity.operations}
                   />
                 </div>
                 
@@ -589,6 +594,11 @@ export default function Dashboard() {
                 {/* Main content: Heatmap + ProfitByMethod + Goals/Expenses */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2">
                   <ResultsHeatmap 
+                    month={calendarMonth}
+                    onMonthChange={setCalendarMonth}
+                    isLoading={opsLoading || expLoading || opExpLoading || ledger.isLoading}
+                    isError={opsError || expError || opExpError || ledger.isError}
+                    onRetry={() => { void Promise.all([refetchOperations(), refetchExpenses(), refetchOpExpenses(), ledger.refetch()]); }}
                     operations={allTimeOperations} 
                     coopChanges={allTimeCoopChanges}
                     expenses={allTimeExpenses}

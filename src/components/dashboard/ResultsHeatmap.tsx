@@ -20,6 +20,11 @@ import type { OperationalExpense } from '@/hooks/useOperationalExpenses';
 import { businessDate } from '@/lib/financialPeriod';
 
 interface ResultsHeatmapProps {
+  month?: Date;
+  onMonthChange?: (month: Date) => void;
+  isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   operations: Operation[];
   coopChanges?: Array<{ delta: number; created_at: string }>;
   expenses?: Expense[];
@@ -28,8 +33,14 @@ interface ResultsHeatmapProps {
 
 const weekDays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-export function ResultsHeatmap({ operations, coopChanges = [], expenses = [], operationalExpenses = [] }: ResultsHeatmapProps) {
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+export function ResultsHeatmap({ month, onMonthChange, isLoading, isError, onRetry, operations, coopChanges = [], expenses = [], operationalExpenses = [] }: ResultsHeatmapProps) {
+  const [localMonth, setLocalMonth] = useState(new Date());
+  const currentMonth = month ?? localMonth;
+  const changeMonth = (next: Date) => {
+    setSelectedDay(null);
+    if (onMonthChange) onMonthChange(next);
+    else setLocalMonth(next);
+  };
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const formatCurrency = (value: number) =>
@@ -124,7 +135,8 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [], op
               variant="ghost"
               size="icon"
               className="h-9 w-9 sm:h-7 sm:w-7 hover:bg-muted"
-              onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
+              aria-label="Mês anterior"
+              onClick={() => changeMonth(subMonths(currentMonth, 1))}
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -135,7 +147,8 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [], op
               variant="ghost"
               size="icon"
               className="h-9 w-9 sm:h-7 sm:w-7 hover:bg-muted"
-              onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
+              aria-label="Próximo mês"
+              onClick={() => changeMonth(addMonths(currentMonth, 1))}
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -144,6 +157,8 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [], op
       </div>
 
       <div className="px-3 sm:px-4 lg:px-5 pb-3 sm:pb-4 lg:pb-5">
+        {isLoading && <p role="status" className="text-xs text-muted-foreground">Carregando resultados…</p>}
+        {isError && <p role="alert" className="text-xs text-destructive">Não foi possível carregar os resultados. <Button variant="ghost" size="sm" onClick={onRetry}>Tentar novamente</Button></p>}
         {/* Legend */}
         <div className="flex items-center gap-3 mb-3 text-[10px] text-muted-foreground">
           <div className="flex items-center gap-1">
@@ -170,7 +185,7 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [], op
         </div>
 
         {/* Calendar grid */}
-        <div className="grid grid-cols-7 gap-1">
+        <div className={cn('grid grid-cols-7 gap-1', (isLoading || isError) && 'invisible')} aria-busy={isLoading}>
           {/* Empty cells for alignment */}
           {Array.from({ length: startDayOfWeek }).map((_, i) => (
             <div key={`empty-${i}`} />
@@ -214,7 +229,7 @@ export function ResultsHeatmap({ operations, coopChanges = [], expenses = [], op
         </div>
 
         {/* Selected day detail */}
-        {selectedDay && selectedData && (
+        {!isLoading && !isError && selectedDay && selectedData && (
           <div className="mt-3 p-3 rounded-xl bg-muted/20 border border-border/20 animate-scale-in">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">
