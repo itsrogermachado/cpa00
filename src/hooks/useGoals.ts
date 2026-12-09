@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePushNotify } from '@/hooks/usePushNotify';
 
 export type GoalType = 'monthly' | 'daily' | 'weekly';
 
@@ -20,6 +21,7 @@ export function useGoals() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
+  const notify = usePushNotify();
 
   const fetchGoals = async () => {
     if (!user) return;
@@ -57,6 +59,7 @@ export function useGoals() {
       });
 
     if (!error) {
+      notify('goal_create', { name: goal.title, amount: goal.target_amount });
       fetchGoals();
     }
 
@@ -64,12 +67,17 @@ export function useGoals() {
   };
 
   const updateGoal = async (id: string, goal: Partial<Goal>) => {
-    const { error } = await supabase
+    if (!user) return { error: new Error('Usuário não autenticado') };
+    const { data, error } = await supabase
       .from('goals')
       .update(goal)
-      .eq('id', id);
+      .eq('id', id)
+      .eq('user_id', user.id)
+      .select('title, target_amount')
+      .single();
 
-    if (!error) {
+    if (!error && data) {
+      notify('goal_update', { name: data.title, amount: Number(data.target_amount) });
       fetchGoals();
     }
 

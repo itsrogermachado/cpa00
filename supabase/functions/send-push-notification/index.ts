@@ -66,6 +66,13 @@ Deno.serve(async (req) => {
     // Cliente com a chave de serviço para ler as inscrições e apagar as que morreram.
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+    // Older installed PWAs still calculate this alert locally until updated.
+    // Once the completion table is present, only the database event sends it.
+    if (payload.tag === `goal_achieved-${payload.user_id}`) {
+      const { error: completionError } = await admin.from("goal_push_completions").select("id").limit(0);
+      if (!completionError) return responder({ sent: 0, message: "Goal notification handled by the database" });
+    }
+
     const resultado = await enviarPushParaUsuario(admin, payload.user_id, {
       title: payload.title,
       body: payload.body,

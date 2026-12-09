@@ -143,19 +143,15 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
       if (error) throw error;
       const result = data?.[0];
       if (!result) throw new Error('O registro não foi confirmado pelo banco');
-      return { criado: result.created, delta: Number(result.delta), total: Number(result.total) };
+      return { criado: result.created, total: Number(result.total) };
     },
     onSuccess: (resultado) => {
-      // Notificação para o próprio usuário: cooperação/CPA registrada ou atualizada.
-      // Atualização sem mudança de valor não avisa.
-      if (resultado.criado || resultado.delta !== 0) {
-        notify(resultado.criado ? 'coop_create' : 'coop_update', {
-          amount: resultado.delta,
-          total: resultado.total,
-          name: cooperationName || undefined,
-          type: recordType,
-        });
-      }
+      notify(resultado.criado ? 'coop_create' : 'coop_update', {
+        accounts: childAccounts.filter(account => account.name?.trim() || account.deposit || account.withdrawal).length,
+        total: resultado.total,
+        name: cooperationName || undefined,
+        type: recordType,
+      });
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });
@@ -170,10 +166,13 @@ export function CooperationTab({ dateRange }: CooperationTabProps) {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('cooperations').delete().eq('id', id);
+      const { data, error } = await supabase.from('cooperations').delete().eq('id', id)
+        .select('name, type, total').single();
       if (error) throw error;
+      return data;
     },
-    onSuccess: () => {
+    onSuccess: (record) => {
+      notify('coop_delete', { name: record.name, type: record.type ?? undefined, total: Number(record.total) });
       queryClient.invalidateQueries({ queryKey: ['cooperations', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['cooperation-changes', user?.id] });
       queryClient.invalidateQueries({ queryKey: ['financial-summary', user?.id] });

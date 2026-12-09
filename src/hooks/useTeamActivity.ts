@@ -11,7 +11,11 @@ export interface TeamActivity {
   id: string;
   manager_id: string;
   operator_id: string;
-  kind: 'op_create' | 'op_update' | 'op_delete' | 'coop_create' | 'coop_update' | 'coop_delete';
+  kind:
+    | 'op_create' | 'op_update' | 'op_delete'
+    | 'coop_create' | 'coop_update' | 'coop_delete'
+    | 'expense_create' | 'expense_update' | 'op_expense_create' | 'op_expense_update'
+    | 'goal_create' | 'goal_update';
   amount: number;
   previous_amount: number | null;
   operator_name: string | null;
