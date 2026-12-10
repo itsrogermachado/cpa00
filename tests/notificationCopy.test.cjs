@@ -110,3 +110,60 @@ test('envio de equipe exige segredo e vínculo atual e respeita a preferência d
   assert.equal(sent[0].payload.title, 'Ana • CPA Alfa');
   assert.equal(sent[0].payload.body, 'CPA atualizado · 2 contas · Resultado: +R$ 108,00');
 });
+
+test('conclusão automática avisa operador e gestores vinculados uma vez por disparo', async () => {
+  let handler;
+  const sent = [];
+  const rows = {
+    goal_push_completions: [{ id: 'completion', operator_id: 'actor', goal_name: 'Meta mensal', result: 500 }],
+    team_members: [
+      { operator_id: 'actor', manager_id: 'manager', nickname: 'Ana do time' },
+      { operator_id: 'actor', manager_id: 'manager', nickname: 'Ana do time' },
+      { operator_id: 'actor', manager_id: 'silent-manager', nickname: null },
+      { operator_id: 'someone-else', manager_id: 'unrelated-manager', nickname: null },
+    ],
+    profiles: [
+      { id: 'actor', full_name: 'Ana', notification_settings: { avisos: { goal_achieved: { sem_som: true } } } },
+      { id: 'manager', notification_settings: { team_alerts: true } },
+      { id: 'silent-manager', notification_settings: { team_alerts: false } },
+    ],
+  };
+  const db = {
+    from(table) {
+      let data = rows[table];
+      return {
+        select() { return this; },
+        eq(key, value) { data = data.filter(row => row[key] === value); return this; },
+        async maybeSingle() { return { data: data[0] }; },
+        then(resolve) { return Promise.resolve({ data }).then(resolve); },
+      };
+    },
+  };
+  load('supabase/functions/notify-team-manager/index.ts', {
+    'https://esm.sh/@supabase/supabase-js@2.45.4': { createClient: () => db },
+    '../_shared/notification-format.ts': shared,
+    '../_shared/push.ts': {
+      senhaDoBancoConfere: async () => true,
+      opcaoLigada: (settings, key) => settings?.[key] !== false,
+      enviarPushParaUsuario: async (_db, receiver, payload) => {
+        sent.push({ receiver, payload });
+        return { sent: 1 };
+      },
+    },
+  }, { Deno: { serve: callback => { handler = callback; }, env: { get: () => '' } }, Response, console });
+
+  const response = await handler(new Request('https://example.test', {
+    method: 'POST', body: JSON.stringify({ goal_completion_id: 'completion' }),
+  }));
+  assert.deepEqual(await response.json(), { sent: 2, failed: 0 });
+  assert.deepEqual(sent.map(push => push.receiver).sort(), ['actor', 'manager']);
+  const actor = sent.find(push => push.receiver === 'actor').payload;
+  const manager = sent.find(push => push.receiver === 'manager').payload;
+  assert.equal(actor.title, 'Ana • Meta mensal');
+  assert.equal(manager.title, 'Ana do time • Meta mensal');
+  assert.equal(actor.body, 'Meta concluída · Resultado: +R$ 500,00');
+  assert.equal(manager.body, actor.body);
+  assert.equal(actor.silent, true);
+  assert.equal(actor.url, '/dashboard');
+  assert.equal(manager.url, '/dashboard?tab=team');
+});
