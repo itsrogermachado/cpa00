@@ -9,6 +9,7 @@ ALTER TABLE public.team_activity ADD CONSTRAINT team_activity_kind_check CHECK (
   'goal_create', 'goal_update'
 ));
 
+CREATE INDEX IF NOT EXISTS idx_operations_user_operation_date ON public.operations(user_id, operation_date);
 CREATE TABLE public.goal_push_completions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   goal_id uuid NOT NULL REFERENCES public.goals(id) ON DELETE CASCADE,
@@ -16,11 +17,43 @@ CREATE TABLE public.goal_push_completions (
   period_start date NOT NULL,
   goal_name text NOT NULL,
   result numeric NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  next_attempt timestamptz DEFAULT now(),
+  delivered_devices uuid[] NOT NULL DEFAULT '{}',
+  processed_at timestamptz,
   UNIQUE (goal_id, period_start)
 );
 ALTER TABLE public.goal_push_completions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.goal_push_completions FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.goal_push_completions TO service_role;
+GRANT SELECT, UPDATE(delivered_devices, processed_at) ON public.goal_push_completions TO service_role;
+CREATE INDEX goal_push_pending ON public.goal_push_completions(next_attempt)
+WHERE processed_at IS NULL AND attempts < 4;
+
+-- Acknowledge only after the Edge Function has processed the devices.
+CREATE FUNCTION public.dispatch_goal_push(completion uuid DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  pending uuid;
+BEGIN
+  FOR pending IN
+    SELECT id FROM public.goal_push_completions
+    WHERE processed_at IS NULL AND attempts < 4 AND next_attempt <= now()
+      AND (completion IS NULL OR id = completion)
+    ORDER BY next_attempt LIMIT 20 FOR UPDATE SKIP LOCKED
+  LOOP
+    UPDATE public.goal_push_completions SET
+      next_attempt = now() + interval '2 minutes' * (attempts + 1),
+      attempts = attempts + 1 WHERE id = pending;
+    BEGIN
+      PERFORM public.chamar_funcao_notificacao('notify-team-manager', jsonb_build_object('goal_completion_id', pending));
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'dispatch_goal_push: %', SQLSTATE;
+    END;
+  END LOOP;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.dispatch_goal_push(uuid) FROM PUBLIC, anon, authenticated;
+SELECT cron.schedule('cpa-goal-push-retry','*/2 * * * *','SELECT public.dispatch_goal_push()');
 
 CREATE FUNCTION public.record_team_notification()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -127,11 +160,18 @@ DECLARE
   change_amount numeric;
   current_result numeric;
   event_id uuid;
+  edited_goal uuid;
+  previous_target numeric;
 BEGIN
+  IF TG_TABLE_NAME = 'goals' THEN
+    IF NEW.target_amount >= OLD.target_amount THEN RETURN NULL; END IF;
+    edited_goal := NEW.id;
+    previous_target := OLD.target_amount;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM goals WHERE user_id = actor_id) THEN RETURN NULL; END IF;
   -- Serialize completion checks for this account within the saving transaction.
   PERFORM pg_advisory_xact_lock(hashtextextended(actor_id::text, 826222));
-  FOR current_goal IN SELECT id, title, target_amount, goal_type FROM goals WHERE user_id = actor_id
+  FOR current_goal IN SELECT id, title, target_amount, goal_type FROM goals WHERE user_id = actor_id AND (edited_goal IS NULL OR id = edited_goal)
   LOOP
     start_on := CASE current_goal.goal_type
       WHEN 'daily' THEN today
@@ -141,7 +181,12 @@ BEGIN
     end_on := CASE WHEN current_goal.goal_type = 'monthly'
       THEN (start_on + interval '1 month - 1 day')::date ELSE today END;
 
-    IF TG_TABLE_NAME = 'operations' THEN
+    IF EXISTS (SELECT 1 FROM goal_push_completions WHERE goal_id = current_goal.id AND period_start = start_on) THEN
+      CONTINUE;
+    END IF;
+    IF edited_goal IS NOT NULL THEN
+      change_amount := 0;
+    ELSIF TG_TABLE_NAME = 'operations' THEN
       change_amount := CASE WHEN NEW.operation_date BETWEEN start_on AND end_on
         THEN NEW.return_amount - NEW.invested_amount ELSE 0 END;
       IF TG_OP = 'UPDATE' AND OLD.operation_date BETWEEN start_on AND end_on THEN
@@ -151,7 +196,7 @@ BEGIN
       change_amount := CASE WHEN (NEW.created_at AT TIME ZONE 'America/Sao_Paulo')::date BETWEEN start_on AND end_on
         THEN NEW.delta ELSE 0 END;
     END IF;
-    IF coalesce(change_amount, 0) <= 0 THEN CONTINUE; END IF;
+    IF edited_goal IS NULL AND coalesce(change_amount, 0) <= 0 THEN CONTINUE; END IF;
 
     SELECT
       coalesce((SELECT sum(o.return_amount - o.invested_amount) FROM operations o
@@ -160,13 +205,15 @@ BEGIN
         WHERE c.user_id = actor_id AND c.created_at >= (start_on::timestamp AT TIME ZONE 'America/Sao_Paulo')
           AND c.created_at < ((end_on + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo')), 0)
     INTO current_result;
-    IF current_result - change_amount < current_goal.target_amount AND current_result >= current_goal.target_amount THEN
+    IF current_result >= current_goal.target_amount AND
+       (CASE WHEN edited_goal IS NULL THEN current_result - change_amount < current_goal.target_amount
+             ELSE current_result < previous_target END) THEN
       INSERT INTO goal_push_completions (goal_id, operator_id, period_start, goal_name, result)
       VALUES (current_goal.id, actor_id, start_on, current_goal.title, current_result)
       ON CONFLICT (goal_id, period_start) DO NOTHING
       RETURNING id INTO event_id;
       IF event_id IS NOT NULL THEN
-        PERFORM public.chamar_funcao_notificacao('notify-team-manager', jsonb_build_object('goal_completion_id', event_id));
+        PERFORM public.dispatch_goal_push(event_id);
       END IF;
     END IF;
   END LOOP;
@@ -195,6 +242,8 @@ FOR EACH ROW EXECUTE FUNCTION public.record_team_notification();
 CREATE TRIGGER team_activity_goals AFTER INSERT OR UPDATE ON public.goals
 FOR EACH ROW EXECUTE FUNCTION public.record_team_notification();
 
+CREATE TRIGGER goal_push_target AFTER UPDATE OF target_amount ON public.goals
+FOR EACH ROW EXECUTE FUNCTION public.record_goal_push_completion();
 CREATE TRIGGER goal_push_operation AFTER INSERT OR UPDATE ON public.operations
 FOR EACH ROW EXECUTE FUNCTION public.record_goal_push_completion();
 CREATE TRIGGER goal_push_cooperation AFTER INSERT ON public.cooperation_changes
