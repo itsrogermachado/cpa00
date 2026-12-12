@@ -1,3 +1,4 @@
+import { AdminBackupButton } from './AdminBackupButton';
 import { FinancialPeriod } from '@/lib/financialPeriod';
 import { useMemo } from 'react';
 import { StatsCard } from './StatsCard';
@@ -53,6 +54,7 @@ export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
 
   return (
     <div className="space-y-6">
+      <div className="md:hidden"><AdminBackupButton /></div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard
           title="Total Usuários"
@@ -114,4 +116,3 @@ export function AdminGlobalTab({ dateRange }: AdminGlobalTabProps) {
     </div>
   );
 }
-
