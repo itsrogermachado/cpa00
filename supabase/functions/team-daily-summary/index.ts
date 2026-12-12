@@ -6,22 +6,17 @@
 //
 // Para testar na mão, o corpo pode trazer { "manager_id": "...", "date": "AAAA-MM-DD" }.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import { fixedNotification, notificationResult } from "../_shared/notification-format.ts";
 import { enviarPushParaUsuario, opcaoLigada, senhaDoBancoConfere } from "../_shared/push.ts";
 
 const responder = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
-
-// Dinheiro no formato brasileiro, com sinal: +R$ 1.240,00 / −R$ 20,00.
-const brl = (v: number) =>
-  `${v >= 0 ? "+" : "−"}R$ ${Math.abs(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // Data de hoje no horário de Brasília, no formato AAAA-MM-DD.
 const hojeEmBrasilia = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
 interface LinhaStats {
-  nickname: string | null;
-  full_name: string | null;
   total_operations: number;
   total_profit: number;
   total_expenses: number;
@@ -74,7 +69,6 @@ Deno.serve(async (req) => {
       if (error) throw error;
 
       const linhas = ((stats || []) as LinhaStats[]).map((s) => ({
-        nome: s.nickname || s.full_name || "Operador",
         ops: Number(s.total_operations),
         bruto: Number(s.total_profit),
         gastos: Number(s.total_expenses),
@@ -90,19 +84,14 @@ Deno.serve(async (req) => {
 
       const totalLiquido = ativos.reduce((s, l) => s + l.liquido, 0);
       const totalOps = ativos.reduce((s, l) => s + l.ops, 0);
-      const ordenados = [...ativos].sort((a, b) => b.liquido - a.liquido);
-      const melhor = ordenados[0];
-      const pior = ordenados[ordenados.length - 1];
-
-      // Texto do resumo. O "menor resultado" só aparece quando há mais de um operador ativo.
-      const linhaDestaque =
-        ordenados.length > 1
-          ? `Destaque: ${melhor.nome} (${brl(melhor.liquido)}) • Menor: ${pior.nome} (${brl(pior.liquido)})`
-          : `Destaque: ${melhor.nome} (${brl(melhor.liquido)})`;
+      const { data: team, error: teamError } = await admin.from("teams").select("name")
+        .eq("manager_id", gestorId).maybeSingle();
+      if (teamError) throw teamError;
 
       const resultado = await enviarPushParaUsuario(admin, gestorId, {
-        title: `Resumo do time hoje: ${brl(totalLiquido)} 📊`,
-        body: `${totalOps} operaç${totalOps === 1 ? "ão" : "ões"} • ${ativos.length} operador${ativos.length === 1 ? "" : "es"} ativo${ativos.length === 1 ? "" : "s"}\n${linhaDestaque}`,
+        ...fixedNotification(team?.name || "Equipe", "Resumo diário", "Resumo do dia",
+          `${totalOps} ${totalOps === 1 ? "operação" : "operações"}`,
+          notificationResult(totalLiquido)),
         url: "/dashboard?tab=team",
         tag: `team-summary-${dia}`,
       });

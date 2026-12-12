@@ -5,8 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from './ThemeToggle';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { LogOut, Plus, Sparkles, Shield, Download, Loader2 } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { LogOut, Plus, Sparkles } from 'lucide-react';
+import { AdminBackupButton } from './AdminBackupButton';
 import logo from '@/assets/logo-00cpa.png';
 
 interface DashboardHeaderProps {
@@ -18,10 +18,8 @@ export function DashboardHeader({
   onOpenNewOperation,
   mobileNav,
 }: DashboardHeaderProps) {
-  const { signOut, isAdmin, session, user } = useAuth();
+  const { signOut, user } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const [isExporting, setIsExporting] = useState(false);
   const [profile, setProfile] = useState<{ full_name: string | null; avatar_url: string | null } | null>(null);
 
   useEffect(() => {
@@ -49,46 +47,6 @@ export function DashboardHeader({
     navigate('/auth');
   };
 
-  const handleBackupExport = async () => {
-    if (!session?.access_token) {
-      toast({ title: 'Erro', description: 'Você precisa estar logado', variant: 'destructive' });
-      return;
-    }
-
-    setIsExporting(true);
-    try {
-      const response = await supabase.functions.invoke('backup-export', {
-        headers: { Authorization: `Bearer ${session.access_token}` }
-      });
-
-      if (response.error) throw new Error(response.error.message || 'Erro ao exportar');
-
-      const blob = new Blob([JSON.stringify(response.data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `backup-00cpa-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-
-      toast({ 
-        title: 'Backup exportado!', 
-        description: `${response.data.counts?.profiles || 0} usuários, ${response.data.counts?.operations || 0} operações exportadas.` 
-      });
-    } catch (error) {
-      console.error('Backup error:', error);
-      toast({ 
-        title: 'Erro ao exportar', 
-        description: error instanceof Error ? error.message : 'Tente novamente', 
-        variant: 'destructive' 
-      });
-    } finally {
-      setIsExporting(false);
-    }
-  };
-  
   return (
     <header className="relative border-b border-border/20 px-3 sm:px-4 md:px-6 h-[65px] flex items-center overflow-hidden bg-background/80 backdrop-blur-xl">
       {/* Top highlight */}
@@ -130,20 +88,7 @@ export function DashboardHeader({
               <span>Nova Operação</span>
             </Button>
 
-            {/* Visual separator */}
-
-            {isAdmin && (
-              <Button 
-                size="sm" 
-                variant="outline" 
-                onClick={handleBackupExport}
-                disabled={isExporting}
-                className="gap-2 h-8 text-sm px-3 rounded-xl border-border/30 bg-transparent hover:bg-muted/30 text-muted-foreground hover:text-foreground transition-all duration-200"
-              >
-                {isExporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
-                <span>Backup</span>
-              </Button>
-            )}
+            <AdminBackupButton />
           </div>
 
           {/* Visual separator */}

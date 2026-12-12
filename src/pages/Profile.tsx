@@ -1,11 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, RefreshCw, Send, Users, ChevronDown, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Camera, Trash2, User, Loader2, Settings2, Bell, RefreshCw, Send, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,62 +13,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import {
-  AjusteDoAviso,
-  AJUSTES_PADRAO,
-  AVISOS_PERSONALIZAVEIS,
-  buildNotificationPayload,
-  ETIQUETAS,
-  NotifCtx,
-  NotifEvent,
-  NotificationSettings,
-} from '@/lib/notificationCopy';
+import { buildNotificationPayload, NOTIFICATION_EVENTS, NotifEvent, NotificationSettings } from '@/lib/notificationCopy';
 import { useRascunho } from '@/hooks/useRascunho';
-
-// Tamanho máximo dos textos próprios (o celular corta textos longos na notificação).
-const LIMITE = { titulo: 80, mensagem: 200 } as const;
-
-// Pré-visualização de um aviso, desenhada como ele aparece no celular, com dados de exemplo
-// e os ajustes atuais da pessoa (inclusive o que ainda está sendo digitado).
-const NotificationPreview = ({ settings, evento, exemplo }: { settings: NotificationSettings; evento: NotifEvent; exemplo: NotifCtx }) => {
-  const { user } = useAuth();
-  const id = user?.id || 'preview';
-  const [expandido, setExpandido] = useState(false);
-  const payload = buildNotificationPayload(evento, exemplo, id, settings);
-
-  return (
-    <div className="bg-[#1C1C1E] text-white p-3.5 rounded-2xl shadow-2xl border border-white/10 max-w-sm w-full mx-auto transition-all duration-300">
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0 border border-primary/20">
-          <Bell className="h-4 w-4 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className={`text-[13px] font-semibold leading-tight ${expandido ? "break-words" : "truncate"}`}>
-              {payload.title}
-            </h3>
-                <span className="text-[10px] text-white/40 whitespace-nowrap">agora</span>
-          </div>
-          <p className={`text-[11px] text-white/70 mt-0.5 whitespace-pre-wrap break-words leading-relaxed ${expandido ? "" : "line-clamp-2"}`}>
-            {payload.body}
-          </p>
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => setExpandido(!expandido)}
-        aria-expanded={expandido}
-        className="mt-2 text-[11px] text-white/70 underline"
-      >
-        {expandido ? 'Ver compacta' : 'Ver completa'}
-      </button>
-      <p className="text-[10px] text-white/50 mt-1">
-        O espaço varia conforme o celular. Coloque o valor e a informação principal no início.
-      </p>
-    </div>
-  );
-};
-
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -131,11 +75,9 @@ export default function Profile() {
        }
 
        const payload = buildNotificationPayload(
-         'op_profit',
-         { methodName: 'Estratégia ABC', profit: 45.2, dailyTotal: 320.8, streak: 3 },
-         user.id,
-         // Usa os ajustes da tela (já com o que acabou de ser digitado).
-         ajustes ?? undefined
+         'test',
+         { actor: profile?.full_name || undefined },
+         user.id
        );
 
        const { data, error } = await supabase.functions.invoke('send-push-notification', {
@@ -186,15 +128,13 @@ export default function Profile() {
   // gravados sozinhos no banco meio segundo depois de cada mudança (não há botão de salvar).
   const [ajustes, setAjustes] = useState<NotificationSettings | null>(null);
   const [statusAjustes, setStatusAjustes] = useState<'salvando' | 'salvo' | 'erro' | null>(null);
-  const [avisoAberto, setAvisoAberto] = useState<NotifEvent | null>(null);
   const pendente = useRef<NotificationSettings | null>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout>>();
   // Último campo de texto tocado (título ou mensagem): é onde a etiqueta tocada entra.
-  const ultimoCampo = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (profile && !ajustes) {
-      setAjustes({ ...AJUSTES_PADRAO, ...((profile.notification_settings as NotificationSettings) || {}) });
+      setAjustes({ ...((profile.notification_settings as NotificationSettings) || {}) });
     }
   }, [profile, ajustes]);
 
@@ -229,45 +169,16 @@ export default function Profile() {
 
   // Liga/desliga uma opção geral (ex.: mostrar o valor no título). Sem escolha anterior = ligada.
   const alternarOpcao = (
-    chave: 'show_profit' | 'show_daily_total' | 'show_method_name' | 'show_streak' | 'team_alerts' | 'team_edit_alerts' | 'team_daily_summary',
+    chave: 'team_alerts' | 'team_edit_alerts' | 'team_daily_summary',
   ) => {
     if (!ajustes) return;
     mudarAjustes({ ...ajustes, [chave]: !(ajustes[chave] ?? true) });
   };
 
-  // Muda um campo de um tipo de aviso (ligado, título, mensagem, sem som).
-  const mudarAviso = (evento: NotifEvent, mudanca: Partial<AjusteDoAviso>) => {
+  const mudarAviso = (evento: NotifEvent, ligado: boolean) => {
     if (!ajustes) return;
-    mudarAjustes({ ...ajustes, avisos: { ...ajustes.avisos, [evento]: { ...ajustes.avisos?.[evento], ...mudanca } } });
+    mudarAjustes({ ...ajustes, avisos: { ...ajustes.avisos, [evento]: { ...ajustes.avisos?.[evento], ligado } } });
   };
-
-  // Volta um aviso ao texto e ao som automáticos (continua ligado ou desligado como estava).
-  const restaurarAviso = (evento: NotifEvent) => {
-    if (!ajustes) return;
-    const { ligado } = ajustes.avisos?.[evento] ?? {};
-    mudarAjustes({ ...ajustes, avisos: { ...ajustes.avisos, [evento]: ligado === false ? { ligado } : {} } });
-  };
-
-  // Coloca uma etiqueta (ex.: {valor}) onde o cursor estava no último campo tocado;
-  // se nenhum campo foi tocado ainda, vai para o fim da mensagem.
-  const inserirEtiqueta = (evento: NotifEvent, etiqueta: string) => {
-    const el = ultimoCampo.current;
-    const campo: 'titulo' | 'mensagem' = el?.name === `titulo-${evento}` ? 'titulo' : 'mensagem';
-    const texto = ajustes?.avisos?.[evento]?.[campo] ?? '';
-    const usaCursor = el?.name === `${campo}-${evento}`;
-    const pos = usaCursor ? el!.selectionStart ?? texto.length : texto.length;
-    const pedaco = `{${etiqueta}}`;
-    const novo = (texto.slice(0, pos) + pedaco + texto.slice(pos)).slice(0, LIMITE[campo]);
-    mudarAviso(evento, { [campo]: novo });
-    // Devolve o foco ao campo, com o cursor logo depois da etiqueta.
-    if (usaCursor) {
-      requestAnimationFrame(() => {
-        el!.focus();
-        el!.setSelectionRange(pos + pedaco.length, pos + pedaco.length);
-      });
-    }
-  };
-
 
   useEffect(() => {
     setHasChanges(fullName !== (profile?.full_name || ''));
@@ -452,7 +363,7 @@ export default function Profile() {
           </CardContent>
         </Card>
 
-        {/* Cartão das notificações: quais avisos receber e como cada um aparece. Tudo salva sozinho. */}
+        {/* Preferências de recebimento dos avisos. */}
         <Card className="mt-6 border-primary/20 bg-card/50 backdrop-blur-sm">
           <CardHeader className="space-y-3">
             <div className="space-y-1.5">
@@ -461,7 +372,7 @@ export default function Profile() {
                 Personalizar Notificações
               </CardTitle>
               <CardDescription>
-                Escolha quais avisos receber e como cada um aparece. As mudanças são salvas sozinhas.
+                Escolha quais avisos receber. As mudanças são salvas automaticamente.
               </CardDescription>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -487,172 +398,15 @@ export default function Profile() {
 
           {ajustes && (
             <CardContent className="space-y-6">
-              {/* Lista de avisos: o interruptor liga/desliga; tocar no nome abre a personalização. */}
-              <div>
-                <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <Bell className="h-4 w-4 text-primary" />
-                  Seus avisos
-                </div>
-                <div className="mt-1 divide-y divide-border/30">
-                  {AVISOS_PERSONALIZAVEIS.map((aviso) => {
-                    const ajuste = ajustes.avisos?.[aviso.evento] ?? {};
-                    const ligado = ajuste.ligado !== false;
-                    const personalizado = !!(ajuste.titulo?.trim() || ajuste.mensagem?.trim() || ajuste.sem_som !== undefined);
-                    const aberto = avisoAberto === aviso.evento;
-                    // "Sem som" mostra o que vale hoje: a escolha da pessoa ou o padrão do aviso.
-                    const semSom = buildNotificationPayload(aviso.evento, aviso.exemplo, 'preview', ajustes).silent;
-                    const idTitulo = `titulo-${aviso.evento}`;
-                    const idMensagem = `mensagem-${aviso.evento}`;
-
-                    return (
-                      <div key={aviso.evento} className="py-3">
-                        <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setAvisoAberto(aberto ? null : aviso.evento)}
-                            aria-expanded={aberto}
-                            className="flex flex-1 min-w-0 items-center gap-2 rounded-md py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            <span className="min-w-0 flex-1">
-                              <span className={`flex items-center gap-2 text-sm font-medium ${ligado ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                {aviso.nome}
-                                {personalizado && (
-                                  <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium">
-                                    Personalizado
-                                  </Badge>
-                                )}
-                              </span>
-                              <span className="block text-xs text-muted-foreground">{aviso.descricao}</span>
-                            </span>
-                            <ChevronDown
-                              className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${aberto ? 'rotate-180' : ''}`}
-                            />
-                          </button>
-                          <Switch
-                            checked={ligado}
-                            onCheckedChange={(valor) => mudarAviso(aviso.evento, { ligado: valor })}
-                            aria-label={`Receber aviso: ${aviso.nome}`}
-                          />
-                        </div>
-
-                        {/* Personalização do aviso, aberta no próprio lugar (sem janela por cima). */}
-                        {aberto && (
-                          <div className="mt-3 space-y-4 rounded-xl bg-muted/30 p-3 sm:p-4">
-                            {!ligado && (
-                              <p className="text-xs text-muted-foreground">
-                                Este aviso está desligado. Você pode deixar o texto pronto e ligar depois.
-                              </p>
-                            )}
-
-                            <div className="space-y-1.5">
-                              <Label htmlFor={idTitulo} className="text-xs">Título</Label>
-                              <Input
-                                id={idTitulo}
-                                name={idTitulo}
-                                value={ajuste.titulo ?? ''}
-                                maxLength={LIMITE.titulo}
-                                placeholder="Automático"
-                                onFocus={(e) => (ultimoCampo.current = e.currentTarget)}
-                                onChange={(e) => mudarAviso(aviso.evento, { titulo: e.target.value })}
-                              />
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <Label htmlFor={idMensagem} className="text-xs">Mensagem</Label>
-                              <Textarea
-                                id={idMensagem}
-                                name={idMensagem}
-                                value={ajuste.mensagem ?? ''}
-                                maxLength={LIMITE.mensagem}
-                                rows={2}
-                                placeholder="Automática"
-                                onFocus={(e) => (ultimoCampo.current = e.currentTarget)}
-                                onChange={(e) => mudarAviso(aviso.evento, { mensagem: e.target.value })}
-                              />
-                            </div>
-
-                            {/* Etiquetas: tocar coloca no texto; na hora do aviso viram o valor real. */}
-                            <div className="space-y-2">
-                              <div className="flex flex-wrap gap-1.5">
-                                {aviso.etiquetas.map((etiqueta) => (
-                                  <button
-                                    key={etiqueta}
-                                    type="button"
-                                    onClick={() => inserirEtiqueta(aviso.evento, etiqueta)}
-                                    title={ETIQUETAS[etiqueta]}
-                                    aria-label={`Inserir ${ETIQUETAS[etiqueta]}`}
-                                    className="min-h-8 rounded-md border border-primary/40 bg-background/60 px-2 font-mono text-xs text-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                  >
-                                    {`{${etiqueta}}`}
-                                  </button>
-                                ))}
-                              </div>
-                              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                                Toque numa etiqueta para colocá-la no texto: {aviso.etiquetas.map((e) => `{${e}} = ${ETIQUETAS[e]}`).join('; ')}.
-                                Campo vazio usa o texto automático. Prefira textos curtos para evitar cortes na notificação.
-                              </p>
-                            </div>
-
-                            <div className="flex items-center justify-between gap-3">
-                              <div className="space-y-0.5">
-                                <Label htmlFor={`som-${aviso.evento}`} className="text-sm font-medium">Sem som</Label>
-                                <p className="text-xs text-muted-foreground">Chega sem tocar e sem vibrar</p>
-                              </div>
-                              <Switch
-                                id={`som-${aviso.evento}`}
-                                checked={semSom}
-                                onCheckedChange={(valor) => mudarAviso(aviso.evento, { sem_som: valor })}
-                              />
-                            </div>
-
-                            <div className="space-y-2">
-                              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold font-display">
-                                Como vai chegar (exemplo)
-                              </span>
-                              <NotificationPreview settings={ajustes} evento={aviso.evento} exemplo={aviso.exemplo} />
-                            </div>
-
-                            {personalizado && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 gap-1.5 text-xs text-muted-foreground"
-                                onClick={() => restaurarAviso(aviso.evento)}
-                              >
-                                <RotateCcw className="h-3.5 w-3.5" />
-                                Voltar ao automático
-                              </Button>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Opções do texto automático: valem para os avisos sem texto próprio. */}
-              <div className="pt-4 border-t border-border/20 space-y-6">
-                <div className="space-y-0.5">
-                  <div className="text-sm font-medium text-foreground">Texto automático</div>
-                  <p className="text-xs text-muted-foreground">Vale para os avisos em que você não escreveu um texto próprio.</p>
-                </div>
-                {([
-                  ['show_profit', 'Mostrar Lucro/Valor', 'Exibe o valor da operação no título'],
-                  ['show_daily_total', 'Mostrar Total do Dia', 'Exibe o acumulado do dia no alerta'],
-                  ['show_method_name', 'Mostrar Nome do Método', 'Exibe o nome da estratégia utilizada'],
-                  ['show_streak', 'Mostrar Sequência (Streak)', 'Informa quantos Greens/Reds seguidos'],
-                ] as const).map(([chave, nome, descricao]) => (
-                  <div key={chave} className="flex items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <Label htmlFor={`opcao-${chave}`} className="text-sm font-medium">{nome}</Label>
-                      <p className="text-xs text-muted-foreground font-display">{descricao}</p>
-                    </div>
+              <div className="pt-4 border-t border-border/20 space-y-3">
+                <h3 className="text-sm font-medium">Seus avisos</h3>
+                {NOTIFICATION_EVENTS.map(([evento, nome]) => (
+                  <div key={evento} className="flex items-center justify-between gap-3">
+                    <Label htmlFor={`aviso-${evento}`} className="text-sm">{nome}</Label>
                     <Switch
-                      id={`opcao-${chave}`}
-                      checked={ajustes[chave] ?? true}
-                      onCheckedChange={() => alternarOpcao(chave)}
+                      id={`aviso-${evento}`}
+                      checked={ajustes.avisos?.[evento]?.ligado !== false}
+                      onCheckedChange={(ligado) => mudarAviso(evento, ligado)}
                     />
                   </div>
                 ))}
@@ -666,7 +420,7 @@ export default function Profile() {
                     Alertas do time
                   </div>
                   {([
-                    ['team_alerts', 'Operações e cooperações do time', 'Push quando um operador lança operação, cooperação ou CPA'],
+                    ['team_alerts', 'Novos avisos do time', 'Push de novos registros e metas concluídas'],
                     ['team_edit_alerts', 'Edições e exclusões', 'Push quando um operador edita ou apaga um lançamento'],
                     ['team_daily_summary', 'Resumo diário do time', 'Push às 23h com o resultado do dia do time'],
                   ] as const).map(([chave, nome, descricao]) => (

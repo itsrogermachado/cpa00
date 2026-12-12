@@ -7,7 +7,6 @@ import { useFinancialSummary } from '@/hooks/useFinancialSummary';
 import { useCooperationLedger } from '@/hooks/useCooperationLedger';
 import { useOperationActivity } from '@/hooks/useOperationActivity';
 import { dashboardReadPeriod } from '@/lib/dashboardReadPeriod';
-import { countOutcomeStreak } from '@/lib/operationStreak';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOperations, Operation } from '@/hooks/useOperations';
@@ -277,13 +276,13 @@ export default function Dashboard() {
     if (error) toast({ title: 'Erro', description: error.message, variant: 'destructive' });
     else {
       toast({ title: 'Operação excluída' });
-      notify('op_delete', { methodName: methods.find(m => m.id === apagada?.method_id)?.name });
+      notify('op_delete', {
+        methodName: methods.find(m => m.id === apagada?.method_id)?.name,
+        profit: apagada ? Number(apagada.return_amount) - Number(apagada.invested_amount) : undefined,
+      });
     }
   };
 
-  // Salva uma operação (nova ou editada) e, se deu certo, manda a notificação para o próprio usuário:
-  // Green/Red com o total do dia e a sequência, ou "operação atualizada".
-  // Também avisa quando essa operação fez a pessoa bater uma meta.
   const handleSubmitOperation = async (data: {
     method_id: string;
     invested_amount: number;
@@ -293,53 +292,10 @@ export default function Dashboard() {
   }) => {
     const editando = editingOperation;
     const lucro = Number(data.return_amount) - Number(data.invested_amount);
-    let streak: number | undefined;
-    if (!editando && user) {
-      try {
-        const actorId = user.id;
-        streak = 1 + await countOutcomeStreak(lucro >= 0, (from, to) => supabase.from('operations')
-          .select('invested_amount, return_amount').eq('user_id', actorId)
-          .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to));
-      } catch {
-        // Uma falha na leitura da sequência não impede salvar a operação.
-        streak = undefined;
-      }
-    }
     const result = editando ? await updateOperation(editando.id, data) : await createOperation(data);
-    if (result.error) return result;
-
-    const methodName = methods.find(m => m.id === data.method_id)?.name;
-
-    if (editando) {
-      notify('op_edit', { methodName, profit: lucro });
-      return result;
-    }
-
-    const today = businessDate();
-    const ehHoje = data.operation_date === today;
-
-    notify(lucro >= 0 ? 'op_profit' : 'op_loss', {
-      methodName,
-      profit: lucro,
-      dailyTotal: (ehHoje ? todayStats.todayProfit : 0) + lucro,
-      streak,
-    });
-
-    // Meta batida: compara o progresso de antes com o de depois desta operação.
-    // Só vale para operação de hoje (é o que as metas diária, semanal e mensal contam).
-    if (ehHoje && lucro > 0) {
-      const progressoAntes = {
-        daily: goalsProfit.todayProfit,
-        weekly: goalsProfit.weeklyProfit,
-        monthly: goalsProfit.monthlyProfit,
-      };
-      for (const goal of goals) {
-        const antes = progressoAntes[goal.goal_type];
-        const alvo = Number(goal.target_amount);
-        if (antes < alvo && antes + lucro >= alvo) {
-          notify('goal_achieved', { name: goal.title, overflow: antes + lucro - alvo });
-        }
-      }
+    if (!result.error) {
+      const methodName = methods.find(m => m.id === data.method_id)?.name;
+      notify(editando ? 'op_edit' : lucro >= 0 ? 'op_profit' : 'op_loss', { methodName, profit: lucro });
     }
 
     return result;
@@ -360,10 +316,9 @@ export default function Dashboard() {
        }
 
        const payload = buildNotificationPayload(
-         'op_profit',
-         { methodName: 'Estratégia ABC', profit: 45.2, dailyTotal: 320.8, streak: 3 },
-         user.id,
-         profile?.notification_settings
+         'test',
+         { actor: profile?.full_name || undefined },
+         user.id
        );
 
        const { data, error } = await supabase.functions.invoke('send-push-notification', {
@@ -759,10 +714,12 @@ export default function Dashboard() {
           expense={editingExpense}
           categories={categories}
           onSubmit={async (data) => {
-            if (editingExpense) return updateExpense(editingExpense.id, data);
-            const result = await createExpense(data);
-            // Gasto novo: notificação silenciosa para o próprio usuário.
-            if (!result.error) notify('expense_create', { amount: data.amount, name: data.description });
+            const result = editingExpense
+              ? await updateExpense(editingExpense.id, data)
+              : await createExpense(data);
+            if (!result.error) notify(editingExpense ? 'expense_update' : 'expense_create', {
+              amount: data.amount, name: data.description,
+            });
             return result;
           }}
         />
@@ -773,10 +730,12 @@ export default function Dashboard() {
           expense={editingOpExpense}
           categories={categories}
           onSubmit={async (data) => {
-            if (editingOpExpense) return updateOpExpense(editingOpExpense.id, data);
-            const result = await createOpExpense(data);
-            // Gasto operacional novo: notificação silenciosa para o próprio usuário.
-            if (!result.error) notify('op_expense_create', { amount: data.amount, name: data.description });
+            const result = editingOpExpense
+              ? await updateOpExpense(editingOpExpense.id, data)
+              : await createOpExpense(data);
+            if (!result.error) notify(editingOpExpense ? 'op_expense_update' : 'op_expense_create', {
+              amount: data.amount, name: data.description,
+            });
             return result;
           }}
         />
