@@ -74,6 +74,7 @@ test('envio de equipe exige segredo e vínculo atual e respeita a preferência d
       let data = table === 'team_members' && !linked ? [] : rows[table];
       return {
         select() { return this; },
+        update(values) { Object.assign(data[0], values); return this; },
         eq(key, value) { data = data.filter(row => row[key] === value); return this; },
         limit() { return this; },
         async maybeSingle() { return { data: data[0] }; },
@@ -133,6 +134,7 @@ test('conclusão automática avisa operador e gestores vinculados uma vez por di
       let data = rows[table];
       return {
         select() { return this; },
+        update(values) { Object.assign(data[0], values); return this; },
         eq(key, value) { data = data.filter(row => row[key] === value); return this; },
         async maybeSingle() { return { data: data[0] }; },
         then(resolve) { return Promise.resolve({ data }).then(resolve); },
@@ -166,4 +168,24 @@ test('conclusão automática avisa operador e gestores vinculados uma vez por di
   assert.equal(actor.silent, true);
   assert.equal(actor.url, '/dashboard');
   assert.equal(manager.url, '/dashboard?tab=team');
+});
+
+test('retenta somente os aparelhos pendentes após falha transitória', async () => {
+  const calls = [];
+  const push = load('supabase/functions/_shared/push.ts', {
+    'npm:web-push@3.6.7': { default: {
+      setVapidDetails() {},
+      async sendNotification({ endpoint }) {
+        calls.push(endpoint);
+        if (endpoint === 'b' && calls.length === 2) throw { statusCode: 503 };
+      },
+    } },
+  }, { Deno: { env: { get: () => '' } }, console: { error() {} } });
+  const devices = ['a', 'b'].map(id => ({ id, endpoint: id }));
+  const db = { from: () => ({ select: () => ({ eq: async () => ({ data: devices }) }) }) };
+  const delivered = new Set();
+  const send = () => push.enviarPushParaUsuario(db, 'actor', { title: 'Meta', body: 'OK' }, delivered);
+  await assert.rejects(send(), /pendente/);
+  await send();
+  assert.deepEqual(calls, ['a', 'b', 'b']);
 });
