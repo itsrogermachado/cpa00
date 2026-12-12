@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
     badge: '/pwa-192x192.png',
     tag: data.tag || 'nova-era-notification',
     data: { url: targetUrl },
-    vibrate: data.vibrate || [100, 50, 100],
+    ...(data.silent === true ? {} : { vibrate: data.vibrate || [100, 50, 100] }),
     silent: data.silent === true,
     renotify: true,
   };
