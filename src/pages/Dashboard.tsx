@@ -94,11 +94,7 @@ export default function Dashboard() {
   // Só o comparativo e o filtro Total precisam do histórico completo.
   const { operations: allTimeOperations, methods, isLoading: opsLoading, isError: opsError, refetch: refetchOperations, createOperation, updateOperation, deleteOperation, createMethod, deleteMethod } = useOperations(readPeriod);
   const operations = useMemo(() => filterByPeriod(allTimeOperations, op => op.operation_date, dateRange), [allTimeOperations, dateRange]);
-  const goalsOperations = useMemo(() => {
-    const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd');
-    const monthEnd = format(endOfMonth(new Date()), 'yyyy-MM-dd');
-    return allTimeOperations.filter(op => op.operation_date >= monthStart && op.operation_date <= monthEnd);
-  }, [allTimeOperations]);
+  const goalsOperations = allTimeOperations;
   const { profile } = useProfile();
   const { expenses: allTimeExpenses, upcomingExpenses, categories, isLoading: expLoading, isError: expError, refetch: refetchExpenses, createExpense, updateExpense, deleteExpense, createCategory, updateCategory, deleteCategory } = useExpenses(readPeriod);
   const expenses = useMemo(() => filterByPeriod(allTimeExpenses, exp => exp.expense_date, dateRange), [allTimeExpenses, dateRange]);
@@ -108,14 +104,7 @@ export default function Dashboard() {
 
   const ledger = useCooperationLedger(readPeriod);
   const allTimeCoopChanges = ledger.data;
-  const goalsCoopChanges = useMemo(() => {
-    const start = format(startOfMonth(new Date()), 'yyyy-MM-dd');
-    const end = format(endOfMonth(new Date()), 'yyyy-MM-dd');
-    return allTimeCoopChanges.filter(c => {
-      const day = businessDate(new Date(c.created_at));
-      return day >= start && day <= end;
-    });
-  }, [allTimeCoopChanges]);
+  const goalsCoopChanges = allTimeCoopChanges;
 
   const summaryQuery = useFinancialSummary(dateRange);
   const summary = summaryQuery.data?.[0];
@@ -190,7 +179,7 @@ export default function Dashboard() {
     };
   }, [allTimeOperations]);
 
-  // Calculate goals profit using goalsOperations + cooperation changes (always current month)
+  // Calculate goals profit using goalsOperations + cooperation changes
   const goalsProfit = useMemo(() => {
     const today = new Date();
     const todayStr = format(today, 'yyyy-MM-dd');
@@ -228,7 +217,10 @@ export default function Dashboard() {
     );
     const monthInvested = monthOps.reduce((sum, op) => sum + Number(op.invested_amount), 0);
     const monthReturn = monthOps.reduce((sum, op) => sum + Number(op.return_amount), 0);
-    const monthCoopDelta = goalsCoopChanges.reduce((sum, c) => sum + Number(c.delta), 0);
+    const monthCoopDelta = goalsCoopChanges.filter(change => {
+      const day = businessDate(new Date(change.created_at));
+      return day >= monthStartStr && day <= monthEndStr;
+    }).reduce((sum, c) => sum + Number(c.delta), 0);
     const monthlyProfit = monthReturn - monthInvested + monthCoopDelta;
 
     return { todayProfit, weeklyProfit, monthlyProfit };
