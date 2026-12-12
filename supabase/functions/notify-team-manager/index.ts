@@ -26,12 +26,14 @@ Deno.serve(async (req) => {
     if (goal_completion_id) {
       const { data: goal, error } = await admin
         .from("goal_push_completions")
-        .select("id, operator_id, goal_name, result")
+        .select("id, operator_id, goal_name, result, processed_at, delivered_devices")
         .eq("id", goal_completion_id)
         .maybeSingle();
       if (error) throw error;
       if (!goal) return responder({ error: "Conclusão não encontrada" }, 404);
 
+      if (goal.processed_at) return responder({ sent: 0, failed: 0 });
+      const delivered = new Set<string>(goal.delivered_devices ?? []);
       const [{ data: operator, error: operatorError }, { data: memberships, error: membershipError }] =
         await Promise.all([
           admin.from("profiles").select("full_name, notification_settings").eq("id", goal.operator_id).maybeSingle(),
@@ -56,17 +58,23 @@ Deno.serve(async (req) => {
         if (!opcaoLigada(manager?.notification_settings, "team_alerts")) return;
         return enviarPushParaUsuario(admin, managerId, {
           ...payload(nickname || operatorName), url: "/dashboard?tab=team",
-        });
+        }, delivered);
       });
       if (settings?.ligado !== false) {
         deliveries.push(enviarPushParaUsuario(admin, goal.operator_id, {
           ...payload(operatorName), url: "/dashboard", silent: settings?.sem_som === true,
-        }));
+        }, delivered));
       }
       const results = await Promise.allSettled(deliveries);
+      const failed = results.filter(result => result.status === "rejected").length;
+      const { error: ackError } = await admin.from("goal_push_completions").update({
+        delivered_devices: [...delivered],
+        ...(failed === 0 ? { processed_at: new Date().toISOString() } : {}),
+      }).eq("id", goal.id);
+      if (ackError) throw ackError;
       return responder({
         sent: results.reduce((sum, result) => sum + (result.status === "fulfilled" ? result.value?.sent ?? 0 : 0), 0),
-        failed: results.filter(result => result.status === "rejected").length,
+        failed,
       });
     }
 
