@@ -23,6 +23,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           adjustment_date?: string
           amount?: number
@@ -51,6 +52,7 @@ export type Database = {
           new_total: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cooperation_id: string
           created_at?: string
@@ -81,7 +83,7 @@ export type Database = {
       }
       cooperations: {
         Row: {
-          child_accounts: Json
+          child_accounts: NonNullable<Json>
           created_at: string
           id: string
           name: string
@@ -93,8 +95,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          child_accounts?: Json
+          child_accounts?: NonNullable<Json>
           created_at?: string
           id?: string
           name?: string
@@ -107,7 +110,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          child_accounts?: Json
+          child_accounts?: NonNullable<Json>
           created_at?: string
           id?: string
           name?: string
@@ -134,6 +137,7 @@ export type Database = {
           total_invested: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           guaranteed_return: number
@@ -168,6 +172,7 @@ export type Database = {
           name: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -194,6 +199,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           category_id?: string | null
@@ -234,6 +240,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_amount?: number
@@ -270,6 +277,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -302,6 +310,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -328,6 +337,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           category_id?: string | null
@@ -367,6 +377,7 @@ export type Database = {
           return_amount: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -409,6 +420,7 @@ export type Database = {
           username: string | null
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -443,6 +455,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string | null
@@ -476,6 +489,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_response?: string | null
           created_at?: string
@@ -517,6 +531,7 @@ export type Database = {
           source_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           body?: string
@@ -556,6 +571,7 @@ export type Database = {
           operator_id: string
           team_name: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -582,6 +598,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -607,6 +624,7 @@ export type Database = {
           tutorial_id: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -646,6 +664,7 @@ export type Database = {
           updated_at: string
           video_url: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -679,6 +698,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -709,7 +729,27 @@ export type Database = {
       check_product_stock: { Args: { product_id: string }; Returns: boolean }
       fmt_brl: { Args: { v: number }; Returns: string }
       fmt_brl_sinal: { Args: { v: number }; Returns: string }
-      get_my_team: { Args: never; Returns: Json }
+      get_financial_summary: {
+        Args: { p_end: string; p_start: string; p_user?: string }
+        Returns: {
+          coop_records: number
+          cooperation_invested: number
+          cooperation_profit: number
+          cpa_profit: number
+          cpa_records: number
+          expenses: number
+          gross_profit: number
+          history_mismatches: number
+          net_profit: number
+          operational_expenses: number
+          operations_count: number
+          operations_invested: number
+          total_invested: number
+          total_return: number
+          user_id: string
+        }[]
+      }
+      get_my_team: { Args: Record<PropertyKey, never>; Returns: Json }
       get_product_stock_count: { Args: { product_id: string }; Returns: number }
       get_team_operator_ids: {
         Args: { _manager_id: string }
@@ -741,6 +781,21 @@ export type Database = {
       is_manager_of: {
         Args: { _manager_id: string; _operator_id: string }
         Returns: boolean
+      }
+      save_cooperation_record: {
+        Args: {
+          p_child_accounts: Json
+          p_id: string
+          p_name: string
+          p_salary: number
+          p_treasure: number
+          p_type: string
+        }
+        Returns: {
+          created: boolean
+          delta: number
+          total: number
+        }[]
       }
       verificar_segredo_notificacao: {
         Args: { p_segredo: string }
