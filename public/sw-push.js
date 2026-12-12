@@ -3,7 +3,7 @@
 
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 
-const SW_VERSION = 'v5';
+const SW_VERSION = 'v6';
 
 // Guarda no aparelho os arquivos do app (para abrir rápido e sem internet)
 // e apaga só as cópias de versões ANTIGAS do app.
@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
     badge: '/pwa-192x192.png',
     tag: data.tag || 'nova-era-notification',
     data: { url: targetUrl },
-    vibrate: data.vibrate || [100, 50, 100],
+    ...(data.silent === true ? {} : { vibrate: data.vibrate || [100, 50, 100] }),
     silent: data.silent === true,
     renotify: true,
   };
@@ -74,11 +74,11 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
-// --- Versão nova: espera a pessoa pedir ---
-// Antes, a versão nova assumia assim que era baixada e a página recarregava sozinha.
-// Agora ela fica esperando até o app mandar a mensagem SKIP_WAITING, o que acontece quando
-// a pessoa clica em "Atualizar" (ou quando o app acabou de abrir). Enquanto isso, a versão
-// antiga continua funcionando normalmente, com os próprios arquivos guardados.
+// Ativa o novo cache e o tratamento de push sem descartar formulários abertos.
+self.addEventListener('install', (event) => {
+  event.waitUntil(self.skipWaiting());
+});
+
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

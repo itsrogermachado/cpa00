@@ -128,3 +128,25 @@ test('Sequência não é truncada no limite de paginação', async () => {
   }));
   assert.equal(streak, 102);
 });
+test('metas incluem o domingo do mês anterior', () => {
+  const { dashboardReadPeriod } = load('lib/dashboardReadPeriod.ts');
+  const today = new Date(2026, 11, 1);
+  const period = dashboardReadPeriod({ start: today, end: today }, today, false, today);
+  assert.equal(period.start.getTime(), new Date(2026, 10, 29).getTime());
+});
+
+test('push silencioso omite vibrate mesmo quando recebe uma lista vazia', () => {
+  const source = readFileSync(resolve(__dirname, '../public/sw-push.js'), 'utf8');
+  let push;
+  const self = {
+    addEventListener(type, handler) { if (type === 'push') push = handler; },
+    registration: { showNotification: (_, options) => options },
+  };
+  vm.runInNewContext(source.replace(/^import .*$/gm, ''), {
+    self, cleanupOutdatedCaches() {}, precacheAndRoute() {},
+  });
+  for (const silent of [true, false]) {
+    push({ data: { json: () => ({ silent, vibrate: [] }) },
+      waitUntil(options) { assert.equal('vibrate' in options, !silent); } });
+  }
+});
