@@ -33,6 +33,7 @@ export async function enviarPushParaUsuario(
   admin: SupabaseClient,
   userId: string,
   msg: MensagemPush,
+  delivered?: Set<string>,
 ): Promise<{ sent: number; removed: number; total: number }> {
   const { data: subs, error } = await admin
     .from("push_subscriptions")
@@ -58,11 +59,13 @@ export async function enviarPushParaUsuario(
 
   await Promise.all(
     subs.map(async (sub) => {
+      if (delivered?.has(sub.id)) return;
       try {
         await webpush.sendNotification(
           { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
           payload,
         );
+        delivered?.add(sub.id);
         sent++;
       } catch (err) {
         const statusCode = (err as { statusCode?: number }).statusCode;
@@ -71,12 +74,16 @@ export async function enviarPushParaUsuario(
         // Outros erros (400, 403, 5xx) podem ser passageiros ou problema nosso: mantém a inscrição.
         if (statusCode === 410 || statusCode === 404) {
           await admin.from("push_subscriptions").delete().eq("id", sub.id);
+          delivered?.add(sub.id);
           removed++;
         }
       }
     }),
   );
 
+  if (delivered && subs.some(sub => !delivered.has(sub.id))) {
+    throw new Error("Entrega de meta pendente");
+  }
   return { sent, removed, total: subs.length };
 }
 
